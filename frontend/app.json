@@ -1,0 +1,41 @@
+{
+  "expo": {
+    "name": "Circula",
+    "slug": "circula",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Circula usa tus fotos para mostrar los objetos que publicas y como prueba en los reportes.",
+          "cameraPermission": "Circula usa la cámara para tomar fotos de los objetos que publicas.",
+          "microphonePermission": false
+        }
+      ]
+    ],
+    "scheme": "circula",
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
