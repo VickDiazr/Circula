@@ -18,14 +18,18 @@ export default function Cuadricula<T>({ datos, clave, render, encabezado, vacio,
   const { columnas, esTablet } = useTamano();
   const margen = esTablet ? espacio[6] : espacio[4];
 
+  // Relleno para que la última fila no estire sus tarjetas a todo el ancho
+  const faltan = (columnas - (datos.length % columnas)) % columnas;
+  const celdas: (T | null)[] = datos.length ? [...datos, ...Array<null>(faltan).fill(null)] : [];
+
   return (
     <FlatList
       // FlatList no deja cambiar numColumns en caliente; la clave lo vuelve a montar
       key={'columnas-' + columnas}
-      data={datos}
+      data={celdas}
       numColumns={columnas}
-      keyExtractor={clave}
-      renderItem={({ item }) => <View style={estilos.celda}>{render(item)}</View>}
+      keyExtractor={(item, i) => (item === null ? 'relleno-' + i : clave(item))}
+      renderItem={({ item }) => <View style={estilos.celda}>{item !== null && render(item)}</View>}
       columnWrapperStyle={columnas > 1 ? { gap: espacio[3] } : undefined}
       contentContainerStyle={[estilos.lista, { padding: margen }]}
       ListHeaderComponent={encabezado}
