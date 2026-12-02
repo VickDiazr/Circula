@@ -8,7 +8,7 @@ describe('reglas de negocio', () => {
 
   test('costos: precio por días + póliza del 10 %', () => {
     expect(calcularCostos(25000, '2026-12-10T12:00:00Z', '2026-12-12T12:00:00Z')).toEqual({
-      price: 75000, policyCost: 7500, shippingCost: 0, total: 82500,
+      dias: 3, price: 75000, policyCost: 7500, shippingCost: 0, total: 82500,
     });
   });
 
