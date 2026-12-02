@@ -107,6 +107,11 @@ export default function DetalleSolicitud({ solicitud: s, lado, onCambio }: Props
           accessibilityLabel={`Pagar el alquiler de ${s.listing.name}`} />
       )}
 
+      {lado === 'recibida' && s.status === 'RETURNED' && (
+        <Boton texto="Reportar un problema" variante="secundario" onPress={() => router.push(`/reporte/${s.id}`)}
+          accessibilityLabel={`Reportar un problema con el alquiler de ${s.listing.name}`} />
+      )}
+
       <Boton texto="Ver la publicación" variante="texto" onPress={() => router.push(`/publicacion/${s.listingId}`)} />
 
       <Dialogo
