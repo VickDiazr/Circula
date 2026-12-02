@@ -1,0 +1,35 @@
+# Revisión automática del front: tipos, estilo y pruebas
+name: Front
+
+on:
+  pull_request:
+    branches: [front, main]
+  push:
+    branches: [front]
+
+jobs:
+  front:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Revisar tipos
+        run: npx tsc --noEmit
+
+      - name: Revisar estilo
+        run: npx expo lint
+
+      - name: Pruebas
+        run: npx jest --ci
