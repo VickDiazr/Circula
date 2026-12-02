@@ -102,6 +102,11 @@ export default function DetalleSolicitud({ solicitud: s, lado, onCambio }: Props
         </View>
       )}
 
+      {lado === 'enviada' && s.status === 'ACCEPTED' && (
+        <Boton texto={`Pagar ${formatearPrecio(s.total)}`} onPress={() => router.push(`/pago/${s.id}`)}
+          accessibilityLabel={`Pagar el alquiler de ${s.listing.name}`} />
+      )}
+
       <Boton texto="Ver la publicación" variante="texto" onPress={() => router.push(`/publicacion/${s.listingId}`)} />
 
       <Dialogo
