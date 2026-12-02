@@ -73,6 +73,7 @@ export default function MisPublicaciones() {
         {sus ? ` · Plan ${sus.plan.name}` : ''}
       </Texto>
       {aviso && <Aviso tipo={aviso.tipo} texto={aviso.texto} />}
+      {aviso?.plan && <Boton texto="Ver planes" variante="secundario" pequeno onPress={() => router.push('/plan')} />}
       <Boton texto="Nueva publicación" onPress={() => router.push('/publicacion/nueva')} />
     </View>
   );

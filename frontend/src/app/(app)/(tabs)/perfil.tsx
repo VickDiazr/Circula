@@ -57,6 +57,7 @@ export default function Perfil() {
         </View>
       </Tarjeta>
 
+      {!persona && <Boton texto="Mi plan" variante="secundario" onPress={() => router.push('/plan')} />}
       <Boton texto="Cerrar sesión" variante="secundario" onPress={auth.salir} />
       <Boton texto="Eliminar mi cuenta" variante="destructivo" onPress={() => router.push('/eliminar-cuenta')} />
     </Contenedor>
