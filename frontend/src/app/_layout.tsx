@@ -6,14 +6,26 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SesionProveedor, useSesion } from '@/sesion/SesionContexto';
 import { TemaProveedor, useTema } from '@/tema/TemaContexto';
 
+// Sin sesión solo se ve el grupo (auth); con sesión, el grupo (app)
 function Navegacion() {
   const { colores } = useTema();
+  const { perfil, listo } = useSesion();
+  if (!listo) return null;
+
   return (
     <>
       <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colores.ground } }} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colores.ground } }}>
+        <Stack.Protected guard={!perfil}>
+          <Stack.Screen name="(auth)" />
+        </Stack.Protected>
+        <Stack.Protected guard={!!perfil}>
+          <Stack.Screen name="(app)" />
+        </Stack.Protected>
+      </Stack>
     </>
   );
 }
@@ -32,7 +44,9 @@ export default function Layout() {
   return (
     <SafeAreaProvider>
       <TemaProveedor>
-        <Navegacion />
+        <SesionProveedor>
+          <Navegacion />
+        </SesionProveedor>
       </TemaProveedor>
     </SafeAreaProvider>
   );

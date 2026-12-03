@@ -31,7 +31,8 @@
           "cameraPermission": "Circula usa la cámara para tomar fotos de los objetos que publicas.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "scheme": "circula",
     "experiments": {

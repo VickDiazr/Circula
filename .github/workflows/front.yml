@@ -3,7 +3,7 @@ name: Front
 
 on:
   pull_request:
-    branches: [front, main]
+    branches: [front, main, 'front-*']
   push:
     branches: [front]
 

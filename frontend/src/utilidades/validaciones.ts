@@ -24,6 +24,23 @@ export function precio(valor: string) {
   return '';
 }
 
+// Cédula: solo números, entre 6 y 10 dígitos
+export function cedula(valor: string) {
+  if (!valor.trim()) return 'Escribe tu número de cédula.';
+  return /^\d{6,10}$/.test(valor.trim()) ? '' : 'La cédula debe tener entre 6 y 10 números, sin puntos.';
+}
+
+// NIT con dígito de verificación: 900123456-7
+export function nit(valor: string) {
+  if (!valor.trim()) return 'Escribe el NIT.';
+  return /^\d{9}-\d$/.test(valor.trim()) ? '' : 'Escribe el NIT con el dígito de verificación, así: 900123456-7.';
+}
+
+// Código de confirmación de 6 números
+export function codigo(valor: string) {
+  return /^\d{6}$/.test(valor.trim()) ? '' : 'El código tiene 6 números.';
+}
+
 export function textoAPrecio(valor: string) {
   return Number(valor.replace(/\./g, '').trim());
 }
