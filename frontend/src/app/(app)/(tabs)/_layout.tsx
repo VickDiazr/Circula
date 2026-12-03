@@ -29,7 +29,8 @@ export default function LayoutPestanas() {
         tabBarLabelStyle: { ...textos.etiqueta, fontSize: 12 },
         tabBarLabelPosition: 'below-icon',
         // En tablet es un riel angosto, como en el prototipo
-        tabBarStyle: { backgroundColor: colores.surface, borderColor: colores.line, ...(esTablet && { width: 104 }) },
+        tabBarStyle: { backgroundColor: colores.surface, borderColor: colores.line, ...(esTablet && { width: 124 }) },
+        tabBarItemStyle: esTablet ? { paddingHorizontal: 0 } : undefined,
         sceneStyle: { backgroundColor: colores.ground },
       }}
     >
