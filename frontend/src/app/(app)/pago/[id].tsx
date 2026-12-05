@@ -1,60 +1,102 @@
-// HU 11: Pagar un alquiler aceptado. El pago es simulado: se elige si sale aprobado o rechazado.
+// HU 11: Pagar un alquiler aceptado. El pago es simulado:
+// con tarjeta de prueba, una que termina en 0000 se rechaza y cualquier otra se aprueba.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { mensajeDeError } from '@/api/errores';
+import { esErrorApi, mensajeDeError } from '@/api/errores';
 import * as solicitudes from '@/api/solicitudes';
 import { Reservation } from '@/api/tipos';
 import Aviso from '@/componentes/base/Aviso';
 import Boton from '@/componentes/base/Boton';
-import Chip from '@/componentes/base/Chip';
+import Campo from '@/componentes/base/Campo';
 import EstadoPantalla from '@/componentes/base/EstadoPantalla';
+import Miniatura from '@/componentes/base/Miniatura';
+import OpcionTarjeta from '@/componentes/base/OpcionTarjeta';
+import Resultado from '@/componentes/base/Resultado';
 import Tarjeta from '@/componentes/base/Tarjeta';
 import Texto from '@/componentes/base/Texto';
 import Contenedor from '@/componentes/estructura/Contenedor';
 import { espacio } from '@/tema/tema';
+import { useTema } from '@/tema/TemaContexto';
 import { diasEntre } from '@/utilidades/fechas';
 import { formatearFecha, formatearPrecio } from '@/utilidades/formato';
 import { useCarga } from '@/utilidades/useCarga';
+import * as validar from '@/utilidades/validaciones';
 
-function Linea({ nombre, valor, fuerte }: { nombre: string; valor: string; fuerte?: boolean }) {
+type Metodo = 'tarjeta' | 'transferencia';
+
+function Linea({ nombre, detalle, valor }: { nombre: string; detalle?: string; valor: string }) {
   return (
     <View style={estilos.linea}>
-      <Texto variante={fuerte ? 'titulo-3' : 'cuerpo'} color={fuerte ? 'ink' : 'ink2'}>{nombre}</Texto>
-      <Texto variante={fuerte ? 'titulo-3' : 'cuerpo'}>{valor}</Texto>
+      <View style={estilos.flex}>
+        <Texto color="ink2">{nombre}</Texto>
+        {detalle && <Texto variante="pista" color="ink3">{detalle}</Texto>}
+      </View>
+      <Texto variante="titulo-3">{valor}</Texto>
     </View>
   );
 }
 
+// "4242424242424242" -> "4242 4242 4242 4242"
+const agrupar = (t: string) => t.replace(/\D/g, '').slice(0, 19).replace(/(\d{4})(?=\d)/g, '$1 ');
+
+// "1230" -> "12/30"
+function formatoVence(t: string) {
+  const n = t.replace(/\D/g, '').slice(0, 4);
+  return n.length > 2 ? `${n.slice(0, 2)}/${n.slice(2)}` : n;
+}
+
 export default function Pago() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { colores } = useTema();
   // No hay ruta para ver una sola solicitud: se busca entre las enviadas
   const pedir = useCallback(async () => {
     const enviadas = await solicitudes.mias('sent');
     return enviadas.find((s) => s.id === Number(id)) ?? null;
   }, [id]);
   const { datos: s, cargando, error, recargar } = useCarga(pedir);
-  const [resultado, setResultado] = useState<'SUCCESS' | 'FAIL'>('SUCCESS');
+  const [metodo, setMetodo] = useState<Metodo>('tarjeta');
+  const [tarjeta, setTarjeta] = useState({ numero: '', nombre: '', vence: '', cvv: '' });
+  const [errores, setErrores] = useState<Record<string, string>>({});
   const [pagando, setPagando] = useState(false);
   const [errorPago, setErrorPago] = useState('');
+  const [rechazado, setRechazado] = useState('');
   const [pagada, setPagada] = useState<Reservation | null>(null);
+
+  const cambiar = (campo: keyof typeof tarjeta, formato?: (t: string) => string) => (valor: string) => {
+    setTarjeta({ ...tarjeta, [campo]: formato ? formato(valor) : valor });
+    if (errores[campo]) setErrores({ ...errores, [campo]: '' });
+  };
 
   async function pagar() {
     if (!s) return;
-    setPagando(true);
     setErrorPago('');
+    if (metodo === 'tarjeta') {
+      const e = {
+        numero: validar.numeroTarjeta(tarjeta.numero),
+        nombre: validar.requerido(tarjeta.nombre, 'el nombre como aparece en la tarjeta'),
+        vence: validar.vencimiento(tarjeta.vence),
+        cvv: validar.cvv(tarjeta.cvv),
+      };
+      setErrores(e);
+      if (!validar.sinErrores(e)) return;
+    }
+    setPagando(true);
+    // La transferencia simulada siempre se aprueba
+    const resultado = metodo === 'tarjeta' ? validar.resultadoTarjeta(tarjeta.numero) : 'SUCCESS';
     try {
       setPagada(await solicitudes.pagar(s.id, resultado));
-    } catch (e) {
-      setErrorPago(mensajeDeError(e));
+    } catch (err) {
+      if (esErrorApi(err) && err.codigo === 'PAYMENT_FAILED') setRechazado(err.message);
+      else setErrorPago(mensajeDeError(err));
     }
     setPagando(false);
   }
 
-  if (cargando) return <Contenedor titulo="Pagar"><EstadoPantalla tipo="cargando" /></Contenedor>;
+  if (cargando) return <Contenedor titulo="Pago"><EstadoPantalla tipo="cargando" /></Contenedor>;
   if (error || !s) {
     return (
-      <Contenedor titulo="Pagar">
+      <Contenedor titulo="Pago">
         <EstadoPantalla tipo="error" mensaje={error || 'No encontramos esta solicitud.'} onReintentar={recargar} />
       </Contenedor>
     );
@@ -62,51 +104,93 @@ export default function Pago() {
 
   if (pagada) {
     return (
-      <Contenedor titulo="Pago aprobado" volver={false}>
-        <Aviso tipo="exito" texto={`Pagaste ${formatearPrecio(pagada.total)} por ${pagada.listing.name}.`} />
+      <Resultado titulo="Pago aprobado"
+        mensaje={`Pagaste ${formatearPrecio(pagada.total)} por ${pagada.listing.name}. Las fechas quedaron reservadas.`}
+        acciones={<Boton texto="Ver seguimiento" onPress={() => router.dismissTo('/solicitudes')} />}>
         <Tarjeta>
           <Linea nombre="Referencia" valor={pagada.paymentRef ?? '-'} />
           <Linea nombre="Fechas" valor={`${formatearFecha(pagada.startDate)} al ${formatearFecha(pagada.endDate)}`} />
         </Tarjeta>
-        <Texto color="ink2">La entrega se marca sola el día de inicio y la devolución el último día.</Texto>
-        <Boton texto="Volver a mis solicitudes" onPress={() => router.dismissTo('/solicitudes')} />
-      </Contenedor>
+      </Resultado>
+    );
+  }
+
+  if (rechazado) {
+    return (
+      <Resultado exito={false} titulo="Pago rechazado" mensaje={rechazado}
+        acciones={
+          <>
+            <Boton texto="Intentar de nuevo" onPress={() => setRechazado('')} />
+            <Boton texto="Volver" variante="texto" onPress={() => router.back()} />
+          </>
+        } />
     );
   }
 
   const dias = diasEntre(s.startDate, s.endDate);
   const yaNoSePaga = s.status !== 'ACCEPTED';
+  const pie = yaNoSePaga ? null : (
+    <>
+      {errorPago ? <Aviso tipo="error" texto={errorPago} /> : null}
+      <Boton texto={`Pagar ${formatearPrecio(s.total)}`} onPress={pagar} cargando={pagando} />
+    </>
+  );
 
   return (
-    <Contenedor titulo="Pagar">
-      <Texto variante="titulo-2" accessibilityRole="header">{s.listing.name}</Texto>
-      <Texto color="ink2">
-        {formatearFecha(s.startDate)} al {formatearFecha(s.endDate)} · {dias === 1 ? '1 día' : `${dias} días`}
-      </Texto>
-
+    <Contenedor titulo="Pago" pie={pie}>
       <Tarjeta>
-        <Linea nombre="Alquiler" valor={formatearPrecio(s.price)} />
-        <Linea nombre="Póliza" valor={formatearPrecio(s.policyCost)} />
+        <View style={estilos.objeto}>
+          <Miniatura foto={s.listing.images[0]} tam={64} />
+          <View style={estilos.flex}>
+            <Texto variante="titulo-tarjeta">{s.listing.name}</Texto>
+            <Texto variante="pista" color="ink2">{formatearFecha(s.startDate)} al {formatearFecha(s.endDate)}</Texto>
+          </View>
+        </View>
+        <View style={[estilos.separador, { backgroundColor: colores.line }]} />
+        <Linea nombre="Alquiler" detalle={`${dias === 1 ? '1 día' : `${dias} días`} × ${formatearPrecio(s.price / dias)}`}
+          valor={formatearPrecio(s.price)} />
+        <Linea nombre="Póliza obligatoria" detalle="Sin depósito" valor={formatearPrecio(s.policyCost)} />
         {s.shippingCost > 0 && <Linea nombre="Envío" valor={formatearPrecio(s.shippingCost)} />}
-        <Linea nombre="Total a pagar" valor={formatearPrecio(s.total)} fuerte />
+        <View style={[estilos.punteado, { borderColor: colores.edge }]} />
+        <View style={estilos.linea}>
+          <Texto variante="titulo-2">Total a pagar</Texto>
+          <Texto variante="precio">{formatearPrecio(s.total)}</Texto>
+        </View>
       </Tarjeta>
 
       {yaNoSePaga ? (
         <Aviso tipo="info" texto="Esta solicitud ya no está pendiente de pago." />
       ) : (
         <>
-          <Tarjeta>
-            <Texto variante="titulo-3">Pago simulado</Texto>
-            <Texto variante="pista" color="ink2">
-              Circula aún no cobra de verdad. Elige cómo quieres que salga el pago para probar.
-            </Texto>
-            <View style={estilos.chips}>
-              <Chip texto="Aprobado" seleccionado={resultado === 'SUCCESS'} onPress={() => setResultado('SUCCESS')} />
-              <Chip texto="Rechazado" seleccionado={resultado === 'FAIL'} onPress={() => setResultado('FAIL')} />
-            </View>
-          </Tarjeta>
-          {errorPago ? <Aviso tipo="error" texto={errorPago} /> : null}
-          <Boton texto={`Pagar ${formatearPrecio(s.total)}`} onPress={pagar} cargando={pagando} />
+          <Texto variante="titulo-2" accessibilityRole="header">Método de pago</Texto>
+          <View style={estilos.metodos} accessibilityRole="radiogroup" accessibilityLabel="Método de pago">
+            <OpcionTarjeta titulo="Tarjeta de crédito o débito" icono="card-outline" seleccionada={metodo === 'tarjeta'}
+              onPress={() => setMetodo('tarjeta')} />
+            <OpcionTarjeta titulo="Transferencia bancaria" icono="business-outline" seleccionada={metodo === 'transferencia'}
+              onPress={() => setMetodo('transferencia')} />
+          </View>
+
+          {metodo === 'tarjeta' ? (
+            <>
+              <Campo etiqueta="Número de la tarjeta" value={tarjeta.numero} onChangeText={cambiar('numero', agrupar)}
+                error={errores.numero} keyboardType="number-pad" placeholder="4242 4242 4242 4242" autoComplete="cc-number" />
+              <Campo etiqueta="Nombre en la tarjeta" value={tarjeta.nombre} onChangeText={cambiar('nombre')}
+                error={errores.nombre} placeholder="Como aparece en la tarjeta" autoComplete="cc-name" />
+              <View style={estilos.dos}>
+                <View style={estilos.flex}>
+                  <Campo etiqueta="Vence" value={tarjeta.vence} onChangeText={cambiar('vence', formatoVence)}
+                    error={errores.vence} keyboardType="number-pad" placeholder="MM/AA" />
+                </View>
+                <View style={estilos.flex}>
+                  <Campo etiqueta="Código de seguridad" value={tarjeta.cvv} onChangeText={cambiar('cvv')}
+                    error={errores.cvv} keyboardType="number-pad" placeholder="123" maxLength={4} secureTextEntry />
+                </View>
+              </View>
+              <Aviso tipo="info" texto="Pago de prueba: no se cobra nada. Una tarjeta que termina en 0000 se rechaza; cualquier otra se aprueba." />
+            </>
+          ) : (
+            <Aviso tipo="info" texto="Transferencia de prueba: no se cobra nada y el pago se aprueba al confirmar." />
+          )}
         </>
       )}
     </Contenedor>
@@ -114,6 +198,11 @@ export default function Pago() {
 }
 
 const estilos = StyleSheet.create({
-  linea: { flexDirection: 'row', justifyContent: 'space-between', gap: espacio[3] },
-  chips: { flexDirection: 'row', gap: espacio[2] },
+  objeto: { flexDirection: 'row', alignItems: 'center', gap: espacio[3] },
+  flex: { flex: 1 },
+  separador: { height: 1 },
+  punteado: { borderTopWidth: 1.5, borderStyle: 'dashed' },
+  linea: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: espacio[3] },
+  metodos: { gap: espacio[3] },
+  dos: { flexDirection: 'row', gap: espacio[3] },
 });

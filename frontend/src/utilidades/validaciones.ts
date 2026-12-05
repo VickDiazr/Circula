@@ -41,6 +41,30 @@ export function codigo(valor: string) {
   return /^\d{6}$/.test(valor.trim()) ? '' : 'El código tiene 6 números.';
 }
 
+// Tarjeta de prueba: entre 13 y 19 números (se aceptan espacios)
+export function numeroTarjeta(valor: string) {
+  const limpio = valor.replace(/\s/g, '');
+  if (!limpio) return 'Escribe el número de la tarjeta.';
+  return /^\d{13,19}$/.test(limpio) ? '' : 'El número de la tarjeta debe tener entre 13 y 19 números.';
+}
+
+// Vencimiento MM/AA, no vencida
+export function vencimiento(valor: string, hoy = new Date()) {
+  const m = /^(\d{2})\/(\d{2})$/.exec(valor.trim());
+  if (!m || Number(m[1]) < 1 || Number(m[1]) > 12) return 'Escribe el vencimiento así: MM/AA.';
+  const fin = new Date(2000 + Number(m[2]), Number(m[1]), 0, 23, 59);
+  return fin >= hoy ? '' : 'La tarjeta está vencida.';
+}
+
+export function cvv(valor: string) {
+  return /^\d{3,4}$/.test(valor.trim()) ? '' : 'El código de seguridad tiene 3 o 4 números.';
+}
+
+// Pago simulado: una tarjeta que termina en 0000 se rechaza; cualquier otra se aprueba
+export function resultadoTarjeta(numero: string): 'SUCCESS' | 'FAIL' {
+  return numero.replace(/\s/g, '').endsWith('0000') ? 'FAIL' : 'SUCCESS';
+}
+
 export function textoAPrecio(valor: string) {
   return Number(valor.replace(/\./g, '').trim());
 }
