@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icono, { NombreIcono } from '@/componentes/base/Icono';
 import Texto from '@/componentes/base/Texto';
 import { useTamano } from '@/componentes/estructura/useTamano';
-import { espacio, radio } from '@/tema/tema';
+import { espacio } from '@/tema/tema';
 import { useTema } from '@/tema/TemaContexto';
 
 export type Pestana = { ruta: string; titulo: string; icono: NombreIcono; contador?: number };
@@ -64,7 +64,8 @@ const estilos = StyleSheet.create({
   riel: { width: 112, borderRightWidth: 1, gap: espacio[4], alignItems: 'center' },
   item: { flex: 1, alignItems: 'center', gap: 4, minHeight: 56 },
   itemRiel: { alignItems: 'center', gap: 4, minHeight: 56, width: '100%' },
-  pildora: { width: 56, height: 32, borderRadius: radio.pill, alignItems: 'center', justifyContent: 'center' },
+  // Radio = mitad del alto: en Android un radio mayor dibuja mal la píldora
+  pildora: { width: 56, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   contador: {
     position: 'absolute', top: -7, right: 2, minWidth: 22, height: 22, borderRadius: 11, borderWidth: 2,
     alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3,
