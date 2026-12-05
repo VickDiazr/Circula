@@ -9,30 +9,33 @@ import Aviso from '@/componentes/base/Aviso';
 import Boton from '@/componentes/base/Boton';
 import Campo from '@/componentes/base/Campo';
 import Casilla from '@/componentes/base/Casilla';
-import Chip from '@/componentes/base/Chip';
+import OpcionTarjeta from '@/componentes/base/OpcionTarjeta';
+import Tarjeta from '@/componentes/base/Tarjeta';
 import Texto from '@/componentes/base/Texto';
 import Contenedor from '@/componentes/estructura/Contenedor';
 import { espacio } from '@/tema/tema';
 import * as validar from '@/utilidades/validaciones';
 
 const POLITICA =
-  'Circula usa tus datos (nombre, correo, documento y ubicación aproximada) para crear tu cuenta, ' +
-  'mostrar tus publicaciones y completar los alquileres. Solo los compartimos con la otra parte del alquiler ' +
-  'y con los aliados de pago, envío y póliza. Puedes consultarlos, corregirlos o pedir que los borremos ' +
-  'desde tu perfil (Ley 1581 de 2012).';
+  'Usamos tus datos (nombre, correo, documento y ubicación aproximada) para crear tu cuenta, mostrar tus ' +
+  'publicaciones y gestionar solicitudes y pagos. Solo los compartimos con la otra parte del alquiler. Puedes ' +
+  'consultarlos, corregirlos o pedir que los borremos desde tu perfil (Ley 1581 de 2012).';
 
 export default function Registro() {
   const [rol, setRol] = useState<Rol>('PERSON');
   const [datos, setDatos] = useState({ nombre: '', apellido: '', documento: '', correo: '', contrasena: '' });
   const [mayorDeEdad, setMayorDeEdad] = useState(false);
+  const [terminos, setTerminos] = useState(false);
   const [politica, setPolitica] = useState(false);
-  const [verPolitica, setVerPolitica] = useState(false);
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [errorGeneral, setErrorGeneral] = useState('');
   const [enviando, setEnviando] = useState(false);
   const persona = rol === 'PERSON';
 
-  const cambiar = (campo: keyof typeof datos) => (valor: string) => setDatos({ ...datos, [campo]: valor });
+  const cambiar = (campo: keyof typeof datos) => (valor: string) => {
+    setDatos({ ...datos, [campo]: valor });
+    if (errores[campo]) setErrores({ ...errores, [campo]: '' });
+  };
 
   function revisar() {
     const e = {
@@ -42,7 +45,8 @@ export default function Registro() {
       correo: validar.correo(datos.correo),
       contrasena: validar.contrasena(datos.contrasena),
       mayorDeEdad: mayorDeEdad ? '' : 'Debes ser mayor de 18 años.',
-      politica: politica ? '' : 'Debes aceptar la política de datos para crear la cuenta.',
+      terminos: terminos ? '' : 'Debes aceptar los términos para crear la cuenta.',
+      politica: politica ? '' : 'Debes autorizar el tratamiento de datos para crear la cuenta.',
     };
     setErrores(e);
     return validar.sinErrores(e);
@@ -70,54 +74,58 @@ export default function Registro() {
     setEnviando(false);
   }
 
+  const pie = (
+    <>
+      {errorGeneral ? <Aviso tipo="error" texto={errorGeneral} /> : null}
+      <Boton texto="Crear cuenta" onPress={crear} cargando={enviando} />
+    </>
+  );
+
   return (
-    <Contenedor titulo="Crear cuenta">
-      <View style={estilos.grupo}>
-        <Texto variante="etiqueta-campo">Tipo de cuenta</Texto>
-        <View style={estilos.fila} accessibilityRole="radiogroup" accessibilityLabel="Tipo de cuenta">
-          <Chip texto="Persona" seleccionado={persona} onPress={() => setRol('PERSON')} />
-          <Chip texto="Empresa" seleccionado={!persona} onPress={() => setRol('BUSINESS')} />
-        </View>
-        <Texto variante="pista" color="ink3">
-          {persona
-            ? 'Alquila objetos y ofrece los tuyos (1 publicación activa).'
-            : 'Ofrece tus productos en alquiler. Empiezas con el plan Gratuito.'}
-        </Texto>
+    <Contenedor titulo="Crear cuenta" pie={pie}>
+      <Texto color="ink2">Elige cómo vas a usar Circula.</Texto>
+      <View style={estilos.grupo} accessibilityRole="radiogroup" accessibilityLabel="Tipo de cuenta">
+        <OpcionTarjeta titulo="Persona" icono="person-outline" seleccionada={persona} onPress={() => setRol('PERSON')}
+          descripcion="Alquilas objetos cerca de ti y también puedes ofrecer los tuyos (1 publicación activa)." />
+        <OpcionTarjeta titulo="Empresa" icono="storefront-outline" seleccionada={!persona} onPress={() => setRol('BUSINESS')}
+          descripcion="Alquilas tus objetos. Empiezas gratis con 1 publicación activa y puedes pasar a un plan mensual para publicar más." />
       </View>
 
       <Campo etiqueta={persona ? 'Nombre' : 'Nombre del negocio'} value={datos.nombre} onChangeText={cambiar('nombre')}
-        error={errores.nombre} autoComplete={persona ? 'given-name' : 'organization'} />
+        error={errores.nombre} placeholder={persona ? 'Ej. Valentina' : 'Ej. Alquileres El Roble'}
+        autoComplete={persona ? 'given-name' : 'organization'} />
       {persona && (
         <Campo etiqueta="Apellido" value={datos.apellido} onChangeText={cambiar('apellido')} error={errores.apellido}
-          autoComplete="family-name" />
+          placeholder="Ej. Ríos" autoComplete="family-name" />
       )}
       <Campo etiqueta={persona ? 'Número de cédula' : 'NIT'} value={datos.documento} onChangeText={cambiar('documento')}
         error={errores.documento} keyboardType={persona ? 'number-pad' : 'numbers-and-punctuation'}
-        pista={persona ? 'Solo números, sin puntos.' : 'Con dígito de verificación: 900123456-7'} />
-      <Campo etiqueta="Correo" value={datos.correo} onChangeText={cambiar('correo')} error={errores.correo}
-        keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
+        placeholder={persona ? 'Solo números, sin puntos' : 'Ej. 900123456-7'} />
+      <Campo etiqueta="Correo electrónico" value={datos.correo} onChangeText={cambiar('correo')} error={errores.correo}
+        placeholder="nombre@correo.com" keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
       <Campo etiqueta="Contraseña" value={datos.contrasena} onChangeText={cambiar('contrasena')} error={errores.contrasena}
-        secureTextEntry autoComplete="new-password" pista="Mínimo 8 caracteres, con letras y números." />
+        placeholder="Mínimo 8 caracteres" secureTextEntry autoComplete="new-password" pista="Con letras y números." />
 
-      <Casilla marcada={mayorDeEdad} onCambiar={setMayorDeEdad} etiqueta="Confirmo que soy mayor de 18 años" error={errores.mayorDeEdad}>
-        <Texto>Confirmo que soy mayor de 18 años</Texto>
-      </Casilla>
-      <Casilla marcada={politica} onCambiar={setPolitica} etiqueta="Acepto la política de tratamiento de datos" error={errores.politica}>
-        <Texto>Acepto la política de tratamiento de datos</Texto>
-      </Casilla>
-      <Boton texto={verPolitica ? 'Ocultar la política' : 'Leer la política'} variante="texto" pequeno
-        onPress={() => setVerPolitica(!verPolitica)} style={estilos.enlace} />
-      {verPolitica && <Texto variante="pista" color="ink2">{POLITICA}</Texto>}
+      <Tarjeta>
+        <Texto variante="titulo-3">Tus autorizaciones</Texto>
+        <Casilla marcada={mayorDeEdad} onCambiar={setMayorDeEdad} etiqueta="Soy mayor de 18 años" error={errores.mayorDeEdad}>
+          <Texto>Soy mayor de 18 años.</Texto>
+        </Casilla>
+        <Casilla marcada={terminos} onCambiar={setTerminos} etiqueta="Acepto los términos y condiciones de uso" error={errores.terminos}>
+          <Texto>Acepto los términos y condiciones de uso.</Texto>
+        </Casilla>
+        <Casilla marcada={politica} onCambiar={setPolitica} error={errores.politica}
+          etiqueta="Autorizo el tratamiento de mis datos personales para crear mi cuenta y operar el servicio">
+          <Texto>Autorizo el tratamiento de mis datos personales para crear mi cuenta y operar el servicio.</Texto>
+        </Casilla>
+        <Texto variante="pista" color="ink2">{POLITICA}</Texto>
+      </Tarjeta>
 
-      {errorGeneral ? <Aviso tipo="error" texto={errorGeneral} /> : null}
-      <Boton texto="Crear cuenta" onPress={crear} cargando={enviando} />
       <Boton texto="Ya tengo cuenta" variante="texto" onPress={() => router.replace('/ingresar')} />
     </Contenedor>
   );
 }
 
 const estilos = StyleSheet.create({
-  grupo: { gap: espacio[2] },
-  fila: { flexDirection: 'row', gap: espacio[2] },
-  enlace: { alignSelf: 'flex-start', paddingHorizontal: 0 },
+  grupo: { gap: espacio[3] },
 });
