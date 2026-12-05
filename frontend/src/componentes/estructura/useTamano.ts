@@ -19,5 +19,6 @@ export function columnasDe(clase: ClaseTamano) {
 export function useTamano() {
   const { width } = useWindowDimensions();
   const clase = claseDeAncho(width);
-  return { ancho: width, clase, esTablet: clase !== 'celular', columnas: columnasDe(clase) };
+  // Lista y detalle lado a lado solo en tablet expandida: en la mediana no caben los dos
+  return { ancho: width, clase, esTablet: clase !== 'celular', ladoALado: clase === 'expandida', columnas: columnasDe(clase) };
 }
