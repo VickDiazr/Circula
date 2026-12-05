@@ -70,53 +70,77 @@ function enDias(dias: number) {
   return f.toISOString();
 }
 
-const foto = (nombre: string) => `https://picsum.photos/seed/circula-${nombre}/800/600`;
+// Fotos guardadas en la app (ver src/fotos/ejemplos.ts)
+const foto = (nombre: string) => 'ejemplo:' + nombre;
 
+// Mismos negocios, personas y objetos del prototipo
 export function usuariosIniciales(): UsuarioMock[] {
+  const persona = (id: number, name: string, lastName: string, email: string): UsuarioMock => ({
+    id, name, lastName, email, personalId: String(1020304050 + id), password: 'Circula123', role: 'PERSON',
+    emailVerified: true,
+  });
+  const empresa = (id: number, name: string, email: string, plan: string): UsuarioMock => ({
+    id, name, email, nit: `90012345${id}-7`, password: 'Circula123', role: 'BUSINESS', emailVerified: true,
+    subscription: plan, subscriptionEndDate: plan === 'gratuito' ? undefined : enDias(20),
+  });
   return [
-    { id: 1, name: 'Valentina', lastName: 'Rojas', personalId: '1020304050', email: 'persona@circula.co',
-      password: 'Circula123', role: 'PERSON', emailVerified: true },
-    { id: 2, name: 'Alquileres El Roble', nit: '900123456-7', email: 'empresa@circula.co',
-      password: 'Circula123', role: 'BUSINESS', emailVerified: true, subscription: 'inicial',
-      subscriptionEndDate: enDias(20) },
-    { id: 3, name: 'Camila', lastName: 'Torres', personalId: '1098765432', email: 'camila@circula.co',
-      password: 'Circula123', role: 'PERSON', emailVerified: true },
+    persona(1, 'Valentina', 'Ríos', 'persona@circula.co'),
+    empresa(2, 'Alquileres El Roble', 'empresa@circula.co', 'inicial'),
+    persona(3, 'Camila', 'Torres', 'camila@circula.co'),
+    empresa(4, 'Estudio Lumen', 'lumen@circula.co', 'gratuito'),
+    empresa(5, 'Montaña Viva', 'montana@circula.co', 'gratuito'),
+    persona(6, 'Andrés', 'Mejía', 'andres@circula.co'),
+    persona(7, 'Laura', 'Pérez', 'laura@circula.co'),
+    persona(8, 'Camilo', 'Rueda', 'camilo@circula.co'),
   ];
 }
 
 export function publicacionesIniciales(): ListingMock[] {
+  const p = (id: number, ownerId: number, name: string, description: string, price: number, categoryId: number,
+    generalLocation: string, preciseLocation: string, fotos: string[]): ListingMock => ({
+    id, ownerId, name, description, price, categoryId, status: 'ACTIVE', generalLocation, preciseLocation,
+    images: fotos.map(foto),
+  });
   return [
-    { id: 1, ownerId: 2, name: 'Taladro percutor', description: 'Taladro con maletín y tres brocas.',
-      price: 25000, categoryId: 1, status: 'ACTIVE', generalLocation: 'Chapinero, Bogotá',
-      preciseLocation: 'Calle 57 # 9-20', images: [foto('taladro')] },
-    { id: 2, ownerId: 2, name: 'Mesas y sillas para eventos', description: 'Incluye 10 mesas y 40 sillas plásticas.',
-      price: 150000, categoryId: 2, status: 'ACTIVE', generalLocation: 'Teusaquillo, Bogotá',
-      preciseLocation: 'Carrera 17 # 39-10', images: [foto('mesas'), foto('sillas')] },
-    { id: 3, ownerId: 2, name: 'Mezcladora de concreto', description: 'Mezcladora eléctrica de 150 litros.',
-      price: 80000, categoryId: 1, status: 'PAUSED', generalLocation: 'Kennedy, Bogotá',
-      preciseLocation: 'Avenida 1 de Mayo # 70-15', images: [foto('mezcladora')] },
-    { id: 4, ownerId: 3, name: 'Bicicleta de ruta', description: 'Bicicleta de ruta con casco incluido.',
-      price: 30000, categoryId: 3, status: 'ACTIVE', generalLocation: 'Usaquén, Bogotá',
-      preciseLocation: 'Calle 140 # 12-30', images: [foto('bicicleta')] },
-    { id: 5, ownerId: 1, name: 'Proyector portátil', description: 'Con cable HDMI y bolsa de transporte.',
-      price: 40000, categoryId: 4, status: 'ACTIVE', generalLocation: 'Suba, Bogotá',
-      preciseLocation: 'Carrera 91 # 145-20', images: [foto('proyector')] },
+    p(1, 2, 'Mezcladora de concreto', 'Mezcladora eléctrica de 150 litros. Sirve para obras pequeñas y remodelaciones.',
+      150000, 1, 'Barrio Los Almendros', 'Carrera 17 # 39-10', ['mezcladora']),
+    p(2, 2, 'Mesas y sillas para 40 personas', 'Incluye 10 mesas y 40 sillas plegables.',
+      120000, 2, 'Barrio La Esperanza', 'Calle 45 # 22-08', ['mesas-sillas']),
+    p(3, 4, 'Kit de luces para fotografía', 'Luz LED con softbox, trípode y control de intensidad.',
+      45000, 2, 'Barrio San Rafael', 'Calle 63 # 11-40', ['kit-luces']),
+    p(4, 5, 'Carpa de camping para 4 personas', 'Carpa impermeable y fácil de armar. Incluye estacas y bolsa.',
+      35000, 3, 'Barrio El Mirador', 'Carrera 7 # 120-15', ['carpa']),
+    p(5, 6, 'Taladro percutor', 'Taladro inalámbrico con dos baterías, cargador y maletín.',
+      15000, 1, 'Barrio Los Pinos', 'Calle 57 # 9-20', ['taladro']),
+    p(6, 7, 'Coche de bebé plegable', 'Coche liviano que se pliega con una mano. Con capota y canasta.',
+      12000, 4, 'Barrio La Floresta', 'Carrera 68 # 95-30', ['coche-bebe']),
+    p(7, 8, 'Bicicleta de ruta talla M', 'Bicicleta de ruta en carbono, talla M. Casco incluido.',
+      25000, 3, 'Barrio Santa Lucía', 'Calle 140 # 12-30', ['bicicleta']),
+    p(8, 1, 'Proyector portátil', 'Proyector con cable HDMI y bolsa de transporte.',
+      30000, 4, 'Barrio Los Pinos', 'Carrera 91 # 145-20', ['proyector']),
   ];
 }
 
 export function reservasIniciales(): ReservationMock[] {
+  // Precio por día × días (contando el primero y el último), póliza del 10 % y sin envío
+  const r = (id: number, listingId: number, renterId: number, status: ReservationMock['status'],
+    desde: number, hasta: number, precioDia: number, paymentRef?: string): ReservationMock => {
+    const price = precioDia * (hasta - desde + 1);
+    return { id, listingId, renterId, status, startDate: enDias(desde), endDate: enDias(hasta), price,
+      shippingCost: 0, policyCost: price * 0.1, paymentRef };
+  };
   return [
-    // Recibida por la empresa, por responder
-    { id: 1, listingId: 1, renterId: 1, status: 'PENDING', startDate: enDias(3), endDate: enDias(5),
-      price: 75000, shippingCost: 0, policyCost: 7500 },
-    // Aceptada, falta pagar
-    { id: 2, listingId: 4, renterId: 1, status: 'ACCEPTED', startDate: enDias(6), endDate: enDias(7),
-      price: 60000, shippingCost: 0, policyCost: 6000 },
-    // Pagada y con fechas pasadas: queda devuelta y se puede reportar
-    { id: 3, listingId: 2, renterId: 3, status: 'PAID', startDate: enDias(-6), endDate: enDias(-4),
-      price: 450000, shippingCost: 0, policyCost: 45000, paymentRef: 'SIM-0003' },
-    // Recibida por la persona 1
-    { id: 4, listingId: 5, renterId: 3, status: 'PENDING', startDate: enDias(2), endDate: enDias(3),
-      price: 80000, shippingCost: 0, policyCost: 8000 },
+    // Valentina pide la mezcladora: El Roble debe responder
+    r(1, 1, 1, 'PENDING', 3, 4, 150000),
+    // Valentina: le aceptaron la bicicleta y falta pagar
+    r(2, 7, 1, 'ACCEPTED', 6, 7, 25000),
+    // Camila alquiló las mesas y ya terminó: El Roble puede reportar
+    r(3, 2, 3, 'PAID', -6, -4, 120000, 'SIM-0003'),
+    // Camila pide el proyector de Valentina
+    r(4, 8, 3, 'PENDING', 2, 3, 30000),
+    // Valentina tiene el taladro en este momento
+    r(5, 5, 1, 'PAID', -1, 1, 15000, 'SIM-0005'),
+    // Valentina ya devolvió el kit de luces
+    r(6, 3, 1, 'PAID', -12, -11, 45000, 'SIM-0006'),
   ];
 }

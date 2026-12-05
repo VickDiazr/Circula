@@ -1,4 +1,4 @@
-// HU 33: Plan de la empresa. Muestra el plan actual y deja cambiarlo (pago simulado).
+// HU 33: Planes de la empresa. Muestra el plan actual y deja cambiarlo (pago simulado).
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { mensajeDeError } from '@/api/errores';
@@ -8,7 +8,8 @@ import Aviso from '@/componentes/base/Aviso';
 import Boton from '@/componentes/base/Boton';
 import Dialogo from '@/componentes/base/Dialogo';
 import EstadoPantalla from '@/componentes/base/EstadoPantalla';
-import EtiquetaEstado from '@/componentes/base/EtiquetaEstado';
+import Icono from '@/componentes/base/Icono';
+import Insignia from '@/componentes/base/Insignia';
 import Tarjeta from '@/componentes/base/Tarjeta';
 import Texto from '@/componentes/base/Texto';
 import Contenedor from '@/componentes/estructura/Contenedor';
@@ -29,7 +30,13 @@ const limiteTexto = (p: Plan) =>
       ? '1 publicación activa'
       : `Hasta ${p.listingLimit} publicaciones activas`;
 
-export default function MiPlan() {
+// Beneficios: solo lo que el MVP tiene (límite de publicaciones)
+function beneficios(lista: Plan[], i: number) {
+  const base = i === 0 ? 'Gestión de solicitudes y pagos' : `Todo lo del plan ${lista[i - 1].name}`;
+  return [base, limiteTexto(lista[i])];
+}
+
+export default function Planes() {
   const { esTablet } = useTamano();
   const { datos, cargando, error, recargar } = useCarga(cargarTodo);
   const [elegido, setElegido] = useState<Plan | null>(null);
@@ -50,37 +57,42 @@ export default function MiPlan() {
     setElegido(null);
   }
 
-  if (cargando && !datos) return <Contenedor titulo="Mi plan"><EstadoPantalla tipo="cargando" /></Contenedor>;
+  if (cargando && !datos) return <Contenedor titulo="Planes"><EstadoPantalla tipo="cargando" /></Contenedor>;
   if (error && !datos) {
-    return <Contenedor titulo="Mi plan"><EstadoPantalla tipo="error" mensaje={error} onReintentar={recargar} /></Contenedor>;
+    return <Contenedor titulo="Planes"><EstadoPantalla tipo="error" mensaje={error} onReintentar={recargar} /></Contenedor>;
   }
   if (!datos) return null;
   const { lista, actual } = datos;
 
   return (
-    <Contenedor titulo="Mi plan" ancho={esTablet ? 'amplio' : 'formulario'}>
+    <Contenedor titulo="Planes" ancho={esTablet ? 'amplio' : 'formulario'}>
       <Texto color="ink2">
         Usas {actual.listingsUsed}
         {actual.plan.listingLimit === null ? '' : ` de ${actual.plan.listingLimit}`} publicaciones activas
-        {actual.endDate ? `. Se renueva el ${formatearFecha(actual.endDate)}.` : '.'}
+        {actual.endDate ? ` y tu plan se renueva el ${formatearFecha(actual.endDate)}.` : '.'} Los precios son de ejemplo y el pago es simulado.
       </Texto>
       {aviso && <Aviso tipo={aviso.tipo} texto={aviso.texto} />}
 
       <View style={[estilos.planes, esTablet && estilos.planesTablet]}>
-        {lista.map((p) => {
+        {lista.map((p, i) => {
           const esActual = p.id === actual.plan.id;
           return (
             <Tarjeta key={p.id} seleccionada={esActual} style={esTablet ? estilos.flex : undefined}>
-              {esActual && <EtiquetaEstado texto="Tu plan" tipo="bien" />}
-              <Texto variante="titulo-2">{p.name}</Texto>
-              <Texto variante="precio" color="brandInk">
-                {p.price === 0 ? 'Gratis' : formatearPrecio(p.price)}
-                {p.price > 0 && <Texto variante="cuerpo" color="ink2"> / mes</Texto>}
+              <View style={estilos.fila}>
+                <Texto variante="titulo-2" style={estilos.flex}>{p.name}</Texto>
+                {esActual && <Insignia texto="Plan actual" tipo="fuerte" />}
+              </View>
+              <Texto variante="precio">
+                {formatearPrecio(p.price)}
+                {p.price > 0 && <Texto color="ink2"> / mes</Texto>}
               </Texto>
-              <Texto color="ink2">{limiteTexto(p)}</Texto>
-              {!esActual && (
-                <Boton texto={`Cambiar a ${p.name}`} variante="secundario" onPress={() => setElegido(p)} />
-              )}
+              {beneficios(lista, i).map((b) => (
+                <View key={b} style={estilos.beneficio}>
+                  <Icono nombre="checkmark" color="brandInk" tam={18} />
+                  <Texto style={estilos.flex}>{b}</Texto>
+                </View>
+              ))}
+              {!esActual && <Boton texto="Elegir este plan" onPress={() => setElegido(p)} />}
             </Tarjeta>
           );
         })}
@@ -108,4 +120,6 @@ const estilos = StyleSheet.create({
   planes: { gap: espacio[3] },
   planesTablet: { flexDirection: 'row', alignItems: 'stretch' },
   flex: { flex: 1 },
+  fila: { flexDirection: 'row', alignItems: 'center', gap: espacio[2] },
+  beneficio: { flexDirection: 'row', gap: espacio[2], alignItems: 'flex-start' },
 });

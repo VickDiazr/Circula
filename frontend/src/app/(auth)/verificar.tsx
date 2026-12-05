@@ -1,6 +1,7 @@
 // HU 3: Verificar identidad (confirmar el correo con el código que llega)
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { StyleSheet } from 'react-native';
 import * as auth from '@/api/auth';
 import { USAR_MOCK } from '@/api/config';
 import { mensajeDeError } from '@/api/errores';
@@ -10,6 +11,7 @@ import Boton from '@/componentes/base/Boton';
 import Campo from '@/componentes/base/Campo';
 import Texto from '@/componentes/base/Texto';
 import Contenedor from '@/componentes/estructura/Contenedor';
+import { textos } from '@/tema/tema';
 import * as validar from '@/utilidades/validaciones';
 
 export default function Verificar() {
@@ -36,17 +38,26 @@ export default function Verificar() {
   }
 
   return (
-    <Contenedor titulo="Confirma tu correo">
+    <Contenedor titulo="Verificación">
       <Texto color="ink2">
-        Te enviamos un código de 6 números. Escríbelo aquí para activar tu cuenta y poder usar Circula.
+        Enviamos un código de 6 dígitos a {params.correo ? <Texto color="ink2" style={estilos.fuerte}>{params.correo}</Texto> : 'tu correo'}.
+        Escríbelo para activar tu cuenta.
       </Texto>
-      {USAR_MOCK && <Aviso tipo="info" texto={`Datos de ejemplo: el código es ${CODIGO_VERIFICACION}.`} />}
-      <Campo etiqueta="Correo" value={correo} onChangeText={setCorreo} error={errores.correo}
-        keyboardType="email-address" autoCapitalize="none" />
-      <Campo etiqueta="Código" value={codigo} onChangeText={setCodigo} error={errores.codigo}
-        keyboardType="number-pad" maxLength={6} autoComplete="one-time-code" />
+      {/* Si se llega sin correo (por ejemplo desde Ingresar), se pide */}
+      {!params.correo && (
+        <Campo etiqueta="Correo electrónico" value={correo} onChangeText={setCorreo} error={errores.correo}
+          placeholder="nombre@correo.com" keyboardType="email-address" autoCapitalize="none" />
+      )}
+      <Campo etiqueta="Código de verificación" value={codigo} onChangeText={setCodigo} error={errores.codigo}
+        placeholder="000000" keyboardType="number-pad" maxLength={6} autoComplete="one-time-code" style={estilos.codigo} />
       {errorGeneral ? <Aviso tipo="error" texto={errorGeneral} /> : null}
-      <Boton texto="Confirmar correo" onPress={confirmar} cargando={enviando} />
+      <Boton texto="Verificar" onPress={confirmar} cargando={enviando} deshabilitado={codigo.length < 6} />
+      {USAR_MOCK && <Texto variante="pista" color="ink3">Datos de ejemplo: el código es {CODIGO_VERIFICACION}.</Texto>}
     </Contenedor>
   );
 }
+
+const estilos = StyleSheet.create({
+  fuerte: { fontFamily: textos['titulo-3'].fontFamily },
+  codigo: { ...textos['titulo-1'], letterSpacing: 10, textAlign: 'center', minHeight: 64 },
+});

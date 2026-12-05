@@ -27,9 +27,10 @@ Mientras el backend no esté listo, la app usa un backend de ejemplo en memoria 
 
 - Para usar el backend real: poner `USAR_MOCK = false` en `src/api/config.ts` y definir la dirección en un archivo `.env`:
   `EXPO_PUBLIC_API_URL=http://<ip-del-backend>:8080`
-- Cuentas de ejemplo (contraseña `Circula123`):
-  - Persona: `persona@circula.co` y `camila@circula.co`
-  - Empresa: `empresa@circula.co`
+- Cuentas de ejemplo (contraseña `Circula123`), con los negocios y personas del prototipo:
+  - Persona: `persona@circula.co` (Valentina Ríos), `camila@circula.co` (Camila Torres)
+  - Empresa: `empresa@circula.co` (Alquileres El Roble)
+  - Otras que solo publican: `lumen@circula.co`, `montana@circula.co`, `andres@circula.co`, `laura@circula.co`, `camilo@circula.co`
 - Código para confirmar el correo: `123456`
 
 ## Carpetas
@@ -49,3 +50,20 @@ __tests__/        pruebas
 ```
 
 Celular: menos de 600 px de ancho. Tablet: 600 px o más (2 columnas hasta 839 px y 3 desde 840 px).
+
+## Créditos de las fotos de ejemplo
+
+Las fotos de `assets/ejemplos/` son de [Unsplash](https://unsplash.com) y se usan bajo la [licencia de Unsplash](https://unsplash.com/license) (uso libre, también comercial; el crédito no es obligatorio, pero lo dejamos). Se recortaron a 800 × 600 px. Solo sirven para los datos de ejemplo.
+
+| Objeto | Foto | Autor |
+|---|---|---|
+| Taladro percutor | [MXeDE_yCdHQ](https://unsplash.com/photos/MXeDE_yCdHQ) | [Syed Hussaini](https://unsplash.com/@syhussaini) |
+| Mezcladora de concreto | [EMUlmyPceWg](https://unsplash.com/photos/EMUlmyPceWg) | [Roger Starnes Sr](https://unsplash.com/@rstar50) |
+| Mesas y sillas | [Lm9j0YTd2zE](https://unsplash.com/photos/Lm9j0YTd2zE) | [Phuong Nguyen](https://unsplash.com/@phuongtography) |
+| Kit de luces | [n5HvPPKK4Jk](https://unsplash.com/photos/n5HvPPKK4Jk) | [dlxmedia.hu](https://unsplash.com/@dlxmedia) |
+| Carpa de camping | [wTVr4HR4SBI](https://unsplash.com/photos/wTVr4HR4SBI) | [Jesse Gardner](https://unsplash.com/@plasticmind) |
+| Coche de bebé | [VwcQugHISd0](https://unsplash.com/photos/VwcQugHISd0) | [Kyaw Zay Ya](https://unsplash.com/@kyaw_zay_ya) |
+| Bicicleta de ruta | [yjAFnkLtKY0](https://unsplash.com/photos/yjAFnkLtKY0) | [Mikkel Bech](https://unsplash.com/@bechbox) |
+| Proyector portátil | [WU4ek4KCyjw](https://unsplash.com/photos/WU4ek4KCyjw) | [Dylan Calluy](https://unsplash.com/@dylancalluy) |
+
+Los mismos créditos se ven dentro de la app en Perfil → Créditos de las fotos.

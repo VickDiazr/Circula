@@ -1,43 +1,66 @@
-// Pestañas principales. En celular van abajo; en tablet, a la izquierda (barra lateral).
-import Ionicons from '@expo/vector-icons/Ionicons';
+// Pestañas principales con la barra propia del prototipo.
+// Persona: Explorar, Solicitudes, Publicaciones, Perfil. Empresa: Panel, Publicaciones, Solicitudes, Perfil.
 import { Tabs } from 'expo-router/tabs';
-import { ComponentProps } from 'react';
-import { ColorValue } from 'react-native';
+import { useCallback } from 'react';
+import * as solicitudes from '@/api/solicitudes';
+import BarraPestanas, { Pestana } from '@/componentes/navegacion/BarraPestanas';
 import { useTamano } from '@/componentes/estructura/useTamano';
-import { textos } from '@/tema/tema';
+import { useSesion } from '@/sesion/SesionContexto';
 import { useTema } from '@/tema/TemaContexto';
+import { contarPendientes } from '@/utilidades/estadosSolicitud';
+import { useCarga } from '@/utilidades/useCarga';
 
-type NombreIcono = ComponentProps<typeof Ionicons>['name'];
-
-const icono = (nombre: NombreIcono) =>
-  function Icono({ color, size }: { color: ColorValue; size: number }) {
-    return <Ionicons name={nombre} color={color as string} size={size} />;
-  };
+// Si falla, la barra sigue sin contador
+async function contarDe(persona: boolean) {
+  try {
+    const [enviadas, recibidas] = await Promise.all([
+      persona ? solicitudes.mias('sent') : Promise.resolve([]),
+      solicitudes.mias('received'),
+    ]);
+    return contarPendientes(enviadas, recibidas);
+  } catch {
+    return 0;
+  }
+}
 
 export default function LayoutPestanas() {
   const { colores } = useTema();
   const { esTablet } = useTamano();
+  const { perfil } = useSesion();
+  const persona = perfil?.role === 'PERSON';
+  // Solicitudes que esperan algo de ti; se recalcula al cambiar de pestaña
+  const pedir = useCallback(() => contarDe(persona), [persona]);
+  const { datos: pendientes, recargar } = useCarga(pedir);
+
+  const pestanas: Pestana[] = persona
+    ? [
+        { ruta: 'index', titulo: 'Explorar', icono: 'compass-outline' },
+        { ruta: 'solicitudes', titulo: 'Solicitudes', icono: 'list-outline', contador: pendientes ?? 0 },
+        { ruta: 'publicaciones', titulo: 'Publicaciones', icono: 'pricetag-outline' },
+        { ruta: 'perfil', titulo: 'Perfil', icono: 'person-outline' },
+      ]
+    : [
+        { ruta: 'panel', titulo: 'Panel', icono: 'bar-chart-outline' },
+        { ruta: 'publicaciones', titulo: 'Publicaciones', icono: 'storefront-outline' },
+        { ruta: 'solicitudes', titulo: 'Solicitudes', icono: 'file-tray-outline', contador: pendientes ?? 0 },
+        { ruta: 'perfil', titulo: 'Perfil', icono: 'person-outline' },
+      ];
 
   return (
     <Tabs
+      tabBar={(props) => <BarraPestanas {...props} pestanas={pestanas} />}
+      screenListeners={{ state: recargar }}
       screenOptions={{
         headerShown: false,
         tabBarPosition: esTablet ? 'left' : 'bottom',
-        tabBarVariant: esTablet ? 'material' : 'uikit',
-        tabBarActiveTintColor: colores.brandInk,
-        tabBarInactiveTintColor: colores.ink2,
-        tabBarLabelStyle: { ...textos.etiqueta, fontSize: 12 },
-        tabBarLabelPosition: 'below-icon',
-        // En tablet es un riel angosto, como en el prototipo
-        tabBarStyle: { backgroundColor: colores.surface, borderColor: colores.line, ...(esTablet && { width: 124 }) },
-        tabBarItemStyle: esTablet ? { paddingHorizontal: 0 } : undefined,
         sceneStyle: { backgroundColor: colores.ground },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Explorar', tabBarIcon: icono('search') }} />
-      <Tabs.Screen name="publicaciones" options={{ title: 'Publicaciones', tabBarIcon: icono('pricetags-outline') }} />
-      <Tabs.Screen name="solicitudes" options={{ title: 'Solicitudes', tabBarIcon: icono('swap-horizontal') }} />
-      <Tabs.Screen name="perfil" options={{ title: 'Perfil', tabBarIcon: icono('person-circle-outline') }} />
+      <Tabs.Screen name="index" />
+      <Tabs.Screen name="panel" />
+      <Tabs.Screen name="solicitudes" />
+      <Tabs.Screen name="publicaciones" />
+      <Tabs.Screen name="perfil" />
     </Tabs>
   );
 }

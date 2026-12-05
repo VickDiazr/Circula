@@ -60,22 +60,25 @@ describe('publicaciones', () => {
   });
 
   test('no se elimina con un alquiler en curso', async () => {
-    await auth.ingresar('camila@circula.co', 'Circula123');
-    // La bicicleta (4) tiene una solicitud aceptada
-    await expect(publicaciones.eliminar(4)).rejects.toMatchObject({ codigo: 'ACTIVE_RENTAL' });
+    await auth.ingresar('camilo@circula.co', 'Circula123');
+    // La bicicleta (7) tiene una solicitud aceptada
+    await expect(publicaciones.eliminar(7)).rejects.toMatchObject({ codigo: 'ACTIVE_RENTAL' });
   });
 
   test('la ubicación exacta solo la ve el dueño', async () => {
     await auth.ingresar('camila@circula.co', 'Circula123');
     expect((await publicaciones.ver(1)).preciseLocation).toBeUndefined();
-    expect((await publicaciones.ver(4)).preciseLocation).toBeDefined();
+    // Valentina: la suya (8) y la bicicleta que le aceptaron (7)
+    await auth.ingresar('persona@circula.co', 'Circula123');
+    expect((await publicaciones.ver(8)).preciseLocation).toBeDefined();
+    expect((await publicaciones.ver(7)).preciseLocation).toBeDefined();
   });
 });
 
 describe('solicitudes y pago', () => {
   test('una empresa no puede solicitar', async () => {
     await auth.ingresar('empresa@circula.co', 'Circula123');
-    await expect(publicaciones.solicitar(4, enDias(10), enDias(11))).rejects.toMatchObject({ estado: 403 });
+    await expect(publicaciones.solicitar(7, enDias(10), enDias(11))).rejects.toMatchObject({ estado: 403 });
   });
 
   test('pago fallido no cambia el estado y se puede reintentar', async () => {

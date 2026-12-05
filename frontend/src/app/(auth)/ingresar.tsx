@@ -7,6 +7,7 @@ import { esErrorApi, mensajeDeError } from '@/api/errores';
 import Aviso from '@/componentes/base/Aviso';
 import Boton from '@/componentes/base/Boton';
 import Campo from '@/componentes/base/Campo';
+import Texto from '@/componentes/base/Texto';
 import Contenedor from '@/componentes/estructura/Contenedor';
 import * as validar from '@/utilidades/validaciones';
 
@@ -39,13 +40,11 @@ export default function Ingresar() {
   return (
     <Contenedor titulo="Ingresar">
       {params.confirmado ? <Aviso tipo="exito" texto="Tu correo quedó confirmado. Ya puedes ingresar." /> : null}
-      {USAR_MOCK && (
-        <Aviso tipo="info" texto="Datos de ejemplo: persona@circula.co o empresa@circula.co, contraseña Circula123." />
-      )}
-      <Campo etiqueta="Correo" value={correo} onChangeText={setCorreo} error={errores.correo}
-        keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
+      <Texto color="ink2">Usa el correo con el que te registraste.</Texto>
+      <Campo etiqueta="Correo electrónico" value={correo} onChangeText={setCorreo} error={errores.correo}
+        placeholder="nombre@correo.com" keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
       <Campo etiqueta="Contraseña" value={contrasena} onChangeText={setContrasena} error={errores.contrasena}
-        secureTextEntry autoComplete="current-password" onSubmitEditing={entrar} />
+        placeholder="Mínimo 8 caracteres" secureTextEntry autoComplete="current-password" onSubmitEditing={entrar} />
       {errorGeneral ? <Aviso tipo="error" texto={errorGeneral} /> : null}
       {sinConfirmar && (
         <Boton texto="Confirmar mi correo" variante="secundario"
@@ -53,6 +52,11 @@ export default function Ingresar() {
       )}
       <Boton texto="Ingresar" onPress={entrar} cargando={enviando} />
       <Boton texto="Crear una cuenta" variante="texto" onPress={() => router.replace('/registro')} />
+      {USAR_MOCK && (
+        <Texto variante="pista" color="ink3">
+          Datos de ejemplo: persona@circula.co o empresa@circula.co, contraseña Circula123.
+        </Texto>
+      )}
     </Contenedor>
   );
 }

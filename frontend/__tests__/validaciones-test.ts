@@ -1,4 +1,7 @@
-import { cedula, codigo, contrasena, correo, nit, precio, requerido, sinErrores, textoAPrecio } from '@/utilidades/validaciones';
+import {
+  cedula, codigo, contrasena, correo, cvv, nit, numeroTarjeta, precio, requerido, resultadoTarjeta, sinErrores, textoAPrecio,
+  vencimiento,
+} from '@/utilidades/validaciones';
 
 describe('validaciones', () => {
   test('correo', () => {
@@ -44,5 +47,16 @@ describe('validaciones de la cuenta', () => {
   test('código de 6 números', () => {
     expect(codigo('123456')).toBe('');
     expect(codigo('12345')).not.toBe('');
+  });
+
+  test('tarjeta de prueba', () => {
+    expect(numeroTarjeta('4242 4242 4242 4242')).toBe('');
+    expect(numeroTarjeta('1234')).not.toBe('');
+    expect(vencimiento('12/30', new Date(2026, 11, 5))).toBe('');
+    expect(vencimiento('11/26', new Date(2026, 11, 5))).toBe('La tarjeta está vencida.');
+    expect(vencimiento('13/30')).not.toBe('');
+    expect(cvv('123')).toBe('');
+    expect(resultadoTarjeta('4000 0000 0000 0000')).toBe('FAIL');
+    expect(resultadoTarjeta('4242 4242 4242 4242')).toBe('SUCCESS');
   });
 });
