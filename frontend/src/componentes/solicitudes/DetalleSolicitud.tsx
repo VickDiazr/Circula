@@ -123,7 +123,9 @@ export default function DetalleSolicitud({ solicitud: s, lado, onCambio, enPanta
               {lado === 'enviada' && publicacion?.owner && (
                 <Texto variante="pista" color="ink2">Lo ofrece: {publicacion.owner.name}</Texto>
               )}
-              {lado === 'recibida' && <Texto variante="pista" color="ink2">Tu publicación</Texto>}
+              {lado === 'recibida' && (
+                <Texto variante="pista" color="ink2">{s.renterName ? `Lo solicita: ${s.renterName}` : 'Tu publicación'}</Texto>
+              )}
             </View>
           </View>
           <View style={[estilos.separador, { backgroundColor: colores.line }]} />
