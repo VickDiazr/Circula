@@ -1,10 +1,11 @@
 // Contenedor de pantalla: centrado, con ancho máximo y márgenes del sistema de diseño.
 // "formulario" para formularios, perfil y pago; "amplio" para listas.
-// Si recibe titulo, muestra la barra superior con botón para volver.
+// Si recibe titulo, muestra la barra superior (con flecha para volver y una acción opcional).
+// Si recibe pie, lo deja fijo abajo (botón principal de la pantalla, como en el prototipo).
 import { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, ViewStyle } from 'react-native';
-import { Edge, SafeAreaView } from 'react-native-safe-area-context';
-import Encabezado from '../base/Encabezado';
+import { Edge, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import Encabezado, { AccionEncabezado } from '../base/Encabezado';
 import { espacio } from '@/tema/tema';
 import { useTema } from '@/tema/TemaContexto';
 import { useTamano } from './useTamano';
@@ -17,25 +18,26 @@ type Props = {
   desplazable?: boolean;
   titulo?: string;
   volver?: boolean;
+  onVolver?: () => void;
+  accion?: AccionEncabezado;
+  pie?: ReactNode;
   enPestana?: boolean; // dentro de las pestañas la barra inferior ya cubre el borde de abajo
   style?: ViewStyle;
 };
 
 export default function Contenedor({
-  children, ancho = 'formulario', desplazable = true, titulo, volver = true, enPestana, style,
+  children, ancho = 'formulario', desplazable = true, titulo, volver = true, onVolver, accion, pie, enPestana, style,
 }: Props) {
   const { colores } = useTema();
   const { esTablet } = useTamano();
-  const bordes: Edge[] = enPestana ? ['top', 'left', 'right'] : ['top', 'left', 'right', 'bottom'];
-  const interior = [
-    estilos.interior,
-    { maxWidth: anchos[ancho], padding: esTablet ? espacio[6] : espacio[4] },
-    style,
-  ];
+  const { bottom } = useSafeAreaInsets();
+  const bordes: Edge[] = ['top', 'left', 'right'];
+  const margen = esTablet ? espacio[6] : espacio[4];
+  const interior = [estilos.interior, { maxWidth: anchos[ancho], padding: margen }, style];
 
   return (
     <SafeAreaView edges={bordes} style={[estilos.pantalla, { backgroundColor: colores.ground }]}>
-      {titulo && <Encabezado titulo={titulo} volver={volver} />}
+      {titulo && <Encabezado titulo={titulo} volver={volver} onVolver={onVolver} accion={accion} />}
       <KeyboardAvoidingView style={estilos.pantalla} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {desplazable ? (
           <ScrollView contentContainerStyle={interior} keyboardShouldPersistTaps="handled">
@@ -44,6 +46,12 @@ export default function Contenedor({
         ) : (
           <View style={[interior, estilos.fijo]}>{children}</View>
         )}
+        {pie && (
+          <View style={[estilos.pie, { backgroundColor: colores.surface, borderColor: colores.line, paddingBottom: (enPestana ? 0 : bottom) + espacio[4] }]}>
+            <View style={[estilos.pieInterior, { maxWidth: anchos.formulario }]}>{pie}</View>
+          </View>
+        )}
+        {!pie && !enPestana && <View style={{ height: bottom }} />}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -53,4 +61,6 @@ const estilos = StyleSheet.create({
   pantalla: { flex: 1 },
   interior: { width: '100%', alignSelf: 'center', gap: espacio[4] },
   fijo: { flex: 1 },
+  pie: { borderTopWidth: 1, paddingTop: espacio[4], paddingHorizontal: espacio[4] },
+  pieInterior: { width: '100%', alignSelf: 'center', gap: espacio[2] },
 });

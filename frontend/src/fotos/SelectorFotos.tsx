@@ -6,8 +6,10 @@ import { ActivityIndicator, Image, Platform, Pressable, StyleSheet, View } from 
 import { MAX_FOTOS } from '@/api/config';
 import { Foto } from '@/api/tipos';
 import Boton from '@/componentes/base/Boton';
+import Hoja from '@/componentes/base/Hoja';
+import Icono from '@/componentes/base/Icono';
 import Texto from '@/componentes/base/Texto';
-import { espacio, radio, toque } from '@/tema/tema';
+import { espacio, radio } from '@/tema/tema';
 import { useTema } from '@/tema/TemaContexto';
 import { prepararFoto } from './prepararFoto';
 
@@ -24,9 +26,17 @@ export default function SelectorFotos({ fotos, onCambiar, maximo = MAX_FOTOS, et
   const { colores } = useTema();
   const [preparando, setPreparando] = useState(false);
   const [aviso, setAviso] = useState('');
+  const [elegir, setElegir] = useState(false);
   const faltan = maximo - fotos.length;
 
+  // En web solo hay galería; en el celular se pregunta si cámara o galería
+  function tocarAgregar() {
+    if (Platform.OS === 'web') agregar('galeria');
+    else setElegir(true);
+  }
+
   async function agregar(origen: 'camara' | 'galeria') {
+    setElegir(false);
     setAviso('');
     const permiso = origen === 'camara'
       ? await ImagePicker.requestCameraPermissionsAsync()
@@ -66,9 +76,6 @@ export default function SelectorFotos({ fotos, onCambiar, maximo = MAX_FOTOS, et
   return (
     <View style={estilos.contenedor}>
       <Texto variante="etiqueta-campo">{etiqueta}</Texto>
-      <Texto variante="pista" color="ink3">
-        {pista ?? `JPEG o PNG. Hasta ${maximo} fotos.`} {fotos.length} de {maximo}.
-      </Texto>
 
       <View style={estilos.miniaturas}>
         {fotos.map((foto, i) => (
@@ -90,16 +97,24 @@ export default function SelectorFotos({ fotos, onCambiar, maximo = MAX_FOTOS, et
             <ActivityIndicator color={colores.brandInk} accessibilityLabel="Preparando foto" />
           </View>
         )}
+        {faltan > 0 && !preparando && (
+          <Pressable onPress={tocarAgregar} accessibilityRole="button" accessibilityLabel="Agregar fotos"
+            style={({ pressed }) => [estilos.miniatura, estilos.centro, estilos.agregar,
+              { borderColor: error ? colores.alerta : colores.edge, opacity: pressed ? 0.7 : 1 }]}>
+            <Icono nombre="add" color="brandInk" tam={30} />
+          </Pressable>
+        )}
       </View>
 
-      {faltan > 0 && (
-        <View style={estilos.botones}>
-          {Platform.OS !== 'web' && (
-            <Boton texto="Tomar foto" variante="secundario" pequeno deshabilitado={preparando} onPress={() => agregar('camara')} />
-          )}
-          <Boton texto="Elegir de la galería" variante="secundario" pequeno deshabilitado={preparando} onPress={() => agregar('galeria')} />
-        </View>
-      )}
+      <Texto variante="pista" color="ink2">
+        {fotos.length} {fotos.length === 1 ? 'foto' : 'fotos'} de {maximo} como máximo. {pista ?? 'Cada foto pesa hasta 1 MB.'}
+      </Texto>
+
+      <Hoja visible={elegir} titulo="Agregar fotos" onCerrar={() => setElegir(false)}>
+        <Boton texto="Tomar foto" variante="secundario" onPress={() => agregar('camara')} />
+        <Boton texto="Elegir de la galería" variante="secundario" onPress={() => agregar('galeria')} />
+        <Boton texto="Cancelar" variante="texto" onPress={() => setElegir(false)} />
+      </Hoja>
 
       {mensaje ? (
         <Texto variante="pista" color="alertaInk" accessibilityLiveRegion="polite">{'⚠ ' + mensaje}</Texto>
@@ -120,5 +135,5 @@ const estilos = StyleSheet.create({
     position: 'absolute', top: 4, right: 4, width: 28, height: 28, borderRadius: radio.sm,
     alignItems: 'center', justifyContent: 'center',
   },
-  botones: { flexDirection: 'row', flexWrap: 'wrap', gap: espacio[2], minHeight: toque.minimo },
+  agregar: { borderStyle: 'dashed', borderWidth: 1.5 },
 });
