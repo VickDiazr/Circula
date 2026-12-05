@@ -22,7 +22,7 @@ export default function Creditos() {
             <Miniatura foto={PREFIJO + archivos[i]} tam={56} />
             <View style={estilos.flex}>
               <Texto variante="titulo-3">{c.objeto}</Texto>
-              <Pressable onPress={() => Linking.openURL(c.perfil)} accessibilityRole="link"
+              <Pressable onPress={() => Linking.openURL(c.foto)} accessibilityRole="link" style={estilos.enlace}
                 accessibilityLabel={`Foto de ${c.autor} en Unsplash`}>
                 <Texto variante="pista" color="brandInk">Foto de {c.autor} en Unsplash</Texto>
               </Pressable>
@@ -30,7 +30,7 @@ export default function Creditos() {
           </View>
         ))}
       </Tarjeta>
-      <Pressable onPress={() => Linking.openURL('https://unsplash.com/license')} accessibilityRole="link">
+      <Pressable onPress={() => Linking.openURL('https://unsplash.com/license')} accessibilityRole="link" style={estilos.enlace}>
         <Texto variante="pista" color="brandInk">Ver la licencia de Unsplash</Texto>
       </Pressable>
     </Contenedor>
@@ -40,4 +40,6 @@ export default function Creditos() {
 const estilos = StyleSheet.create({
   fila: { flexDirection: 'row', alignItems: 'center', gap: espacio[3] },
   flex: { flex: 1, gap: 2 },
+  // Área de toque mínima de 44 px
+  enlace: { minHeight: 44, justifyContent: 'center' },
 });

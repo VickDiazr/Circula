@@ -36,7 +36,7 @@ function filtrar(lista: Reservation[], filtro: Filtro, lado: Lado) {
 export default function Solicitudes() {
   const { perfil } = useSesion();
   const { colores } = useTema();
-  const { esTablet } = useTamano();
+  const { ladoALado } = useTamano();
   const esPersona = perfil?.role === 'PERSON';
   const [lado, setLado] = useState<Lado>(esPersona ? 'enviada' : 'recibida');
   const [filtro, setFiltro] = useState<Filtro>(esPersona ? 'curso' : 'responder');
@@ -55,7 +55,7 @@ export default function Solicitudes() {
   }
 
   function abrir(s: Reservation) {
-    if (esTablet) setElegida(s.id);
+    if (ladoALado) setElegida(s.id);
     else router.push({ pathname: '/solicitud/[id]', params: { id: s.id, lado } });
   }
 
@@ -70,7 +70,7 @@ export default function Solicitudes() {
         contentContainerStyle={estilos.lista}
         refreshControl={<RefreshControl refreshing={cargando} onRefresh={recargar} tintColor={colores.brandInk} />}
         renderItem={({ item }) => (
-          <TarjetaSolicitud solicitud={item} lado={lado} seleccionada={esTablet && item.id === elegida} onPress={() => abrir(item)} />
+          <TarjetaSolicitud solicitud={item} lado={lado} seleccionada={ladoALado && item.id === elegida} onPress={() => abrir(item)} />
         )}
         ListEmptyComponent={
           <EstadoPantalla tipo="vacio"

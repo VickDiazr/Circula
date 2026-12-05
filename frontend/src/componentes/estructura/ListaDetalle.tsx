@@ -17,9 +17,9 @@ type Props = {
 
 export default function ListaDetalle({ lista, detalle, onCerrarDetalle, textoSinDetalle }: Props) {
   const { colores } = useTema();
-  const { esTablet } = useTamano();
+  const { ladoALado } = useTamano();
 
-  if (!esTablet) {
+  if (!ladoALado) {
     if (!detalle) return <View style={estilos.flex}>{lista}</View>;
     return (
       <View style={estilos.flex}>
