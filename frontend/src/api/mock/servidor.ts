@@ -53,6 +53,9 @@ function aPerfil(u: UsuarioMock): Profile {
   return perfil;
 }
 
+// Solicitudes que ocupan las fechas de una publicación
+const ESTADOS_OCUPADOS: ReservationMock['status'][] = ['ACCEPTED', 'PAID', 'DELIVERED'];
+
 function aListing(l: ListingMock, verUbicacion: boolean): Listing {
   const { categoryId, preciseLocation, ...resto } = l;
   const dueno = usuarios.find((u) => u.id === l.ownerId);
@@ -66,8 +69,10 @@ function aListing(l: ListingMock, verUbicacion: boolean): Listing {
 
 function aReservation(r: ReservationMock): Reservation {
   const l = publicaciones.find((p) => p.id === r.listingId);
+  const quien = usuarios.find((u) => u.id === r.renterId);
   return {
     ...r,
+    renterName: quien ? [quien.name, quien.lastName].filter(Boolean).join(' ') : undefined,
     status: estadoPorFechas(r.status, r.startDate, r.endDate),
     listing: { id: r.listingId, name: l?.name ?? 'Publicación eliminada', images: l?.images ?? [] },
     ownerId: l?.ownerId ?? 0,
@@ -170,7 +175,11 @@ export async function verPublicacion(id: number) {
   const verUbicacion =
     l.ownerId === idActual ||
     reservas.some((r) => r.listingId === id && r.renterId === idActual && !['PENDING', 'REJECTED', 'CANCELLED'].includes(r.status));
-  return responder(aListing(l, verUbicacion));
+  // Días ocupados, sin decir quién alquila
+  const busyDates = reservas
+    .filter((r) => r.listingId === id && ESTADOS_OCUPADOS.includes(r.status))
+    .map((r) => ({ startDate: r.startDate, endDate: r.endDate }));
+  return responder({ ...aListing(l, verUbicacion), busyDates });
 }
 
 export async function crearPublicacion(d: DatosPublicacion) {
@@ -236,7 +245,7 @@ export async function solicitarAlquiler(id: number, startDate: string, endDate: 
     throw error(400, 'VALIDATION', 'Revisa las fechas: deben ser desde hoy y la final después de la inicial.');
   }
   const ocupada = reservas.some(
-    (r) => r.listingId === id && ['ACCEPTED', 'PAID', 'DELIVERED'].includes(r.status) &&
+    (r) => r.listingId === id && ESTADOS_OCUPADOS.includes(r.status) &&
       seCruzan(startDate, endDate, r.startDate, r.endDate),
   );
   if (ocupada) throw error(409, 'DATES_TAKEN', 'Esas fechas ya están ocupadas.');
@@ -303,7 +312,7 @@ export async function responderSolicitud(id: number, aceptar: boolean) {
   if (r.status !== 'PENDING') throw error(409, 'INVALID_STATUS', 'Esta solicitud ya fue respondida.');
   if (aceptar) {
     const ocupada = reservas.some(
-      (x) => x.id !== id && x.listingId === r.listingId && ['ACCEPTED', 'PAID', 'DELIVERED'].includes(x.status) &&
+      (x) => x.id !== id && x.listingId === r.listingId && ESTADOS_OCUPADOS.includes(x.status) &&
         seCruzan(r.startDate, r.endDate, x.startDate, x.endDate),
     );
     if (ocupada) throw error(409, 'DATES_TAKEN', 'Ya aceptaste otra solicitud en esas fechas.');

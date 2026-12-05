@@ -1,6 +1,6 @@
 // Calendario para elegir un rango de fechas: primer toque = inicio, segundo = fin.
 // Como el prototipo: días cuadrados con esquinas redondeadas, el rango como una franja continua
-// y un punto debajo del día de hoy. No deja elegir días pasados.
+// y un punto debajo del día de hoy. No deja elegir días pasados ni ocupados.
 import { useState } from 'react';
 import { Pressable, StyleSheet, View, ViewStyle } from 'react-native';
 import Icono from '@/componentes/base/Icono';
@@ -13,11 +13,12 @@ type Props = {
   inicio: Date | null;
   fin: Date | null;
   onCambiar: (inicio: Date | null, fin: Date | null) => void;
+  ocupados?: { startDate: string; endDate: string }[]; // fechas ISO de solicitudes aceptadas o pagadas
 };
 
 const R = radio.md; // 12 px, como el prototipo
 
-export default function Calendario({ inicio, fin, onCambiar }: Props) {
+export default function Calendario({ inicio, fin, onCambiar, ocupados = [] }: Props) {
   const { colores, nombre } = useTema();
   const contraste = nombre === 'contraste-claro';
   const hoyDia = hoy();
@@ -29,8 +30,15 @@ export default function Calendario({ inicio, fin, onCambiar }: Props) {
     setMes({ anio: f.getFullYear(), mes: f.getMonth() });
   }
 
+  // Rangos ocupados como claves de día (AAAA-MM-DD), que se comparan como texto
+  const rangos = ocupados.map((o) => [claveDia(new Date(o.startDate)), claveDia(new Date(o.endDate))]);
+  const estaOcupado = (dia: Date) => rangos.some(([a, b]) => claveDia(dia) >= a && claveDia(dia) <= b);
+  const rangoLibre = (desde: Date, hasta: Date) =>
+    !rangos.some(([a, b]) => claveDia(desde) <= b && claveDia(hasta) >= a);
+
+  // Si el rango cruzaría días ocupados, ese día pasa a ser el nuevo inicio
   function elegir(dia: Date) {
-    if (!inicio || fin || dia < inicio) onCambiar(dia, null);
+    if (!inicio || fin || dia < inicio || !rangoLibre(inicio, dia)) onCambiar(dia, null);
     else onCambiar(inicio, dia);
   }
 
@@ -55,6 +63,13 @@ export default function Calendario({ inicio, fin, onCambiar }: Props) {
     }
     return { caja: [{ borderRadius: R }], texto: 'ink' as const, elegido: false };
   }
+
+  // Día ocupado: gris y tachado (con borde en alto contraste)
+  const diaOcupado = {
+    caja: [{ borderRadius: R, backgroundColor: colores.sunken }, contraste ? { borderWidth: 1.5, borderColor: colores.ink3 } : {}],
+    texto: 'ink2' as const,
+    elegido: false,
+  };
 
   const nombreMes = MESES[mes.mes][0].toUpperCase() + MESES[mes.mes].slice(1);
 
@@ -85,15 +100,17 @@ export default function Calendario({ inicio, fin, onCambiar }: Props) {
           {semana.map((dia, j) => {
             if (!dia) return <View key={j} style={estilos.celda} />;
             const pasado = dia < hoyDia;
+            const ocupado = !pasado && estaOcupado(dia);
             const esHoy = claveDia(dia) === claveDia(hoyDia);
-            const e = estiloDia(dia);
+            const e = ocupado ? diaOcupado : estiloDia(dia);
             const colorTexto = pasado ? 'ink3' : e.texto;
+            const textoAccesible = `${dia.getDate()} de ${MESES[dia.getMonth()]}${esHoy ? ', hoy' : ''}${ocupado ? ', ocupado' : ''}`;
             return (
-              <Pressable key={j} disabled={pasado} onPress={() => elegir(dia)} style={[estilos.celda, estilos.dia, ...e.caja]}
-                accessibilityRole="button" accessibilityState={{ disabled: pasado, selected: e.elegido }}
-                accessibilityLabel={`${dia.getDate()} de ${MESES[dia.getMonth()]}${esHoy ? ', hoy' : ''}`}>
+              <Pressable key={j} disabled={pasado || ocupado} onPress={() => elegir(dia)} style={[estilos.celda, estilos.dia, ...e.caja]}
+                accessibilityRole="button" accessibilityState={{ disabled: pasado || ocupado, selected: e.elegido }}
+                accessibilityLabel={textoAccesible}>
                 <Texto variante={pasado ? 'cuerpo' : 'boton'} color={colorTexto}
-                  style={contraste && e.texto === 'onBrand' && estilos.subrayado}>
+                  style={[contraste && e.texto === 'onBrand' && estilos.subrayado, ocupado && estilos.tachado]}>
                   {dia.getDate()}
                 </Texto>
                 {esHoy && <View style={[estilos.hoy, { backgroundColor: colores[colorTexto] }]} />}
@@ -116,4 +133,5 @@ const estilos = StyleSheet.create({
   dia: { height: toque.minimo },
   hoy: { position: 'absolute', bottom: 5, width: 4, height: 4, borderRadius: 2 },
   subrayado: { textDecorationLine: 'underline' },
+  tachado: { textDecorationLine: 'line-through' },
 });
