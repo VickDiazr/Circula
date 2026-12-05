@@ -1,6 +1,6 @@
 // Hoja que sube desde abajo sobre un velo oscuro (reporte, aviso de límite, elegir categoría)
 import { ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { espacio, radio } from '@/tema/tema';
 import { useTema } from '@/tema/TemaContexto';
@@ -13,7 +13,7 @@ export default function Hoja({ visible, titulo, children, onCerrar }: Props) {
   const { bottom } = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onCerrar}>
-      <KeyboardAvoidingView style={estilos.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={estilos.flex} behavior="padding">
         <Pressable style={[estilos.velo, { backgroundColor: colores.scrim }]} onPress={onCerrar} accessibilityLabel="Cerrar" />
         <View style={[estilos.hoja, { backgroundColor: colores.surface, paddingBottom: bottom + espacio[4] }]} accessibilityViewIsModal>
           <View style={[estilos.asa, { backgroundColor: colores.edge }]} />

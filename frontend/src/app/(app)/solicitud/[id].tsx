@@ -27,7 +27,7 @@ export default function Seguimiento() {
   }
 
   return (
-    <Contenedor titulo="Seguimiento" desplazable={false} ancho="amplio" style={{ padding: 0, maxWidth: undefined }}>
+    <Contenedor titulo="Seguimiento" desplazable={false} ancho="amplio" cubreAbajo style={{ padding: 0, maxWidth: undefined }}>
       <DetalleSolicitud solicitud={s} lado={lado === 'recibida' ? 'recibida' : 'enviada'} onCambio={recargar} enPantalla />
     </Contenedor>
   );
