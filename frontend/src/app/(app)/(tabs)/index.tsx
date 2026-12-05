@@ -1,32 +1,40 @@
-// HU 8: Buscar productos (por texto, categoría y ubicación)
-import { router } from 'expo-router';
+// HU 8: Buscar productos (por texto, categoría y zona). Las empresas no alquilan: van a su Panel.
+import { Redirect, router } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import * as publicaciones from '@/api/publicaciones';
 import { FiltrosBusqueda } from '@/api/tipos';
-import Boton from '@/componentes/base/Boton';
-import Campo from '@/componentes/base/Campo';
-import Chip from '@/componentes/base/Chip';
+import Buscador from '@/componentes/base/Buscador';
 import EstadoPantalla from '@/componentes/base/EstadoPantalla';
+import Selector from '@/componentes/base/Selector';
 import Texto from '@/componentes/base/Texto';
 import Contenedor from '@/componentes/estructura/Contenedor';
 import Cuadricula from '@/componentes/estructura/Cuadricula';
 import { useTamano } from '@/componentes/estructura/useTamano';
 import TarjetaPublicacion from '@/componentes/publicaciones/TarjetaPublicacion';
+import { useSesion } from '@/sesion/SesionContexto';
 import { espacio } from '@/tema/tema';
 import { useCarga } from '@/utilidades/useCarga';
 
+const opcionesCategoria = [
+  { valor: 0, texto: 'Todas las categorías' },
+  ...publicaciones.categorias.map((c) => ({ valor: c.id, texto: c.name })),
+];
+
 export default function Explorar() {
+  const { perfil } = useSesion();
   const { esTablet } = useTamano();
   const [texto, setTexto] = useState('');
   const [lugar, setLugar] = useState('');
-  // Filtros que ya se aplicaron (los campos solo cuentan al tocar Buscar)
+  // Filtros que ya se aplicaron (el texto y la zona cuentan al buscar)
   const [filtros, setFiltros] = useState<FiltrosBusqueda>({});
   const pedir = useCallback(() => publicaciones.buscar(filtros), [filtros]);
   const { datos, cargando, error, recargar } = useCarga(pedir);
 
-  const buscar = () => setFiltros({ ...filtros, q: texto.trim() || undefined, location: lugar.trim() || undefined });
-  const elegirCategoria = (id?: number) => setFiltros({ ...filtros, categoryId: id });
+  if (perfil?.role === 'BUSINESS') return <Redirect href="/panel" />;
+
+  const buscar = (q = texto, zona = lugar) =>
+    setFiltros({ ...filtros, q: q.trim() || undefined, location: zona.trim() || undefined });
   const hayFiltros = !!(filtros.q || filtros.location || filtros.categoryId);
 
   function limpiar() {
@@ -35,31 +43,23 @@ export default function Explorar() {
     setFiltros({});
   }
 
+  const total = datos?.total ?? 0;
   const encabezado = (
     <View style={estilos.encabezado}>
-      <Texto variante="titulo-1" accessibilityRole="header">Explorar</Texto>
-      <View style={[estilos.campos, esTablet && estilos.camposTablet]}>
-        <View style={estilos.flex}>
-          <Campo etiqueta="¿Qué necesitas?" value={texto} onChangeText={setTexto} placeholder="Ej.: taladro, carpa"
-            returnKeyType="search" onSubmitEditing={buscar} />
-        </View>
-        <View style={estilos.flex}>
-          <Campo etiqueta="¿Dónde?" value={lugar} onChangeText={setLugar} placeholder="Barrio o ciudad"
-            returnKeyType="search" onSubmitEditing={buscar} />
+      <Buscador etiqueta="Buscar objetos" placeholder="Busca taladro, carpa, luces…" value={texto} onChangeText={setTexto}
+        onSubmitEditing={() => buscar()} onBorrar={() => { setTexto(''); buscar('', lugar); }} />
+      <View style={[estilos.filtros, esTablet && estilos.filtrosTablet]}>
+        <Texto variante="titulo-2" accessibilityLiveRegion="polite" style={esTablet && estilos.flex}>
+          {cargando && !datos ? 'Buscando…' : total === 1 ? '1 resultado' : `${total} resultados`}
+        </Texto>
+        <View style={estilos.selectores}>
+          <Selector etiqueta="Categoría" opciones={opcionesCategoria} valor={filtros.categoryId ?? 0}
+            onCambiar={(id) => setFiltros({ ...filtros, categoryId: id || undefined })} />
+          <Buscador etiqueta="Zona o barrio" icono="location-outline" pequeno placeholder="¿Dónde?" value={lugar}
+            onChangeText={setLugar} onSubmitEditing={() => buscar()} onBorrar={() => { setLugar(''); buscar(texto, ''); }}
+            style={estilos.zona} />
         </View>
       </View>
-      <Boton texto="Buscar" onPress={buscar} />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={estilos.chips}>
-        <Chip texto="Todas" seleccionado={!filtros.categoryId} onPress={() => elegirCategoria(undefined)} />
-        {publicaciones.categorias.map((c) => (
-          <Chip key={c.id} texto={c.name} seleccionado={filtros.categoryId === c.id} onPress={() => elegirCategoria(c.id)} />
-        ))}
-      </ScrollView>
-      {datos && (
-        <Texto color="ink2" accessibilityLiveRegion="polite">
-          {datos.total === 1 ? '1 resultado' : `${datos.total} resultados`}
-        </Texto>
-      )}
     </View>
   );
 
@@ -74,7 +74,8 @@ export default function Explorar() {
   }
 
   return (
-    <Contenedor enPestana ancho="amplio" desplazable={false} style={{ padding: 0 }}>
+    <Contenedor enPestana titulo="Explorar" volver={false} ancho="amplio" desplazable={false} style={{ padding: 0 }}
+      accion={{ texto: 'Publicar', onPress: () => router.push('/publicacion/nueva') }}>
       <Cuadricula
         // Mientras carga una búsqueda nueva no se muestran los resultados viejos
         datos={cargando || error ? [] : datos?.items ?? []}
@@ -83,16 +84,17 @@ export default function Explorar() {
         vacio={vacio}
         recargando={cargando && !!datos}
         onRecargar={recargar}
-        render={(p) => <TarjetaPublicacion publicacion={p} onPress={() => router.push(`/publicacion/${p.id}`)} />}
+        render={(p) => <TarjetaPublicacion publicacion={p} fila={!esTablet} onPress={() => router.push(`/publicacion/${p.id}`)} />}
       />
     </Contenedor>
   );
 }
 
 const estilos = StyleSheet.create({
-  encabezado: { gap: espacio[3], marginBottom: espacio[3] },
-  campos: { gap: espacio[3] },
-  camposTablet: { flexDirection: 'row' },
+  encabezado: { gap: espacio[4], marginBottom: espacio[1] },
+  filtros: { gap: espacio[3] },
+  filtrosTablet: { flexDirection: 'row', alignItems: 'center' },
   flex: { flex: 1 },
-  chips: { gap: espacio[2] },
+  selectores: { flexDirection: 'row', flexWrap: 'wrap', gap: espacio[2], alignItems: 'center' },
+  zona: { flex: 1, minWidth: 130, maxWidth: 260 },
 });
