@@ -46,7 +46,7 @@ src/
   fotos/          selector de fotos y compresión (JPEG, ≤ 1 MB, sin EXIF)
   tema/           tokens del sistema de diseño y temas (claro y alto contraste)
   utilidades/     formatos, validaciones y carga de datos
-__tests__/        pruebas
+__tests__/        pruebas de reglas y de pantallas (pantallas-test.tsx recorre un caso por flujo)
 ```
 
 Celular: menos de 600 px de ancho. Tablet: 600 px o más (2 columnas hasta 839 px y 3 desde 840 px).
