@@ -2,6 +2,7 @@
   "expo": {
     "name": "Circula",
     "slug": "circula",
+    "owner": "circula-unal-2026",
     "version": "1.0.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
@@ -46,6 +47,16 @@
     "scheme": "circula",
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "6a3eb8bd-08b3-4855-b296-9772e1ba4f32"
+      }
     }
   }
 }
