@@ -116,3 +116,18 @@ describe('planes', () => {
     await expect(planes.cambiar('avanzado')).resolves.toMatchObject({ plan: { id: 'avanzado' } });
   });
 });
+
+describe('propuestas al back', () => {
+  test('el detalle trae los días ocupados sin decir quién alquila', async () => {
+    await auth.ingresar('persona@circula.co', 'Circula123');
+    const carpa = await publicaciones.ver(4);
+    expect(carpa.busyDates).toEqual([{ startDate: enDias(9), endDate: enDias(11) }]);
+    await expect(publicaciones.solicitar(4, enDias(10), enDias(12))).rejects.toMatchObject({ codigo: 'DATES_TAKEN' });
+  });
+
+  test('las solicitudes recibidas traen el nombre de quien pide', async () => {
+    await auth.ingresar('persona@circula.co', 'Circula123');
+    const recibidas = await solicitudes.mias('received');
+    expect(recibidas[0].renterName).toBe('Camila Torres');
+  });
+});

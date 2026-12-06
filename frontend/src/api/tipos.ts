@@ -32,6 +32,8 @@ export type Listing = {
   generalLocation: string;
   preciseLocation?: string; // solo para el dueño o con solicitud aceptada
   images: string[]; // URLs con firma temporal: no guardarlas por mucho tiempo
+  // Propuesta al back (opcional): días con solicitudes aceptadas o pagadas, solo en el detalle
+  busyDates?: { startDate: string; endDate: string }[];
 };
 
 export type EstadoReservation =
@@ -42,6 +44,7 @@ export type Reservation = {
   listingId: number;
   listing: { id: number; name: string; images: string[] };
   renterId: number;
+  renterName?: string; // propuesta al back (opcional): nombre de quien solicita
   ownerId: number;
   status: EstadoReservation;
   startDate: string; // ISO 8601
