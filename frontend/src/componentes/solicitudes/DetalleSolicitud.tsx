@@ -131,7 +131,7 @@ export default function DetalleSolicitud({ solicitud: s, lado, onCambio, enPanta
           <View style={[estilos.separador, { backgroundColor: colores.line }]} />
           <Linea nombre="Fechas" valor={`${formatearFecha(s.startDate)} al ${formatearFecha(s.endDate)}`} />
           <Linea nombre="Días" valor={dias === 1 ? '1 día' : `${dias} días`} />
-          {publicacion?.preciseLocation && <Linea nombre="Dirección" valor={publicacion.preciseLocation} />}
+          {!!publicacion?.preciseLocation && <Linea nombre="Dirección" valor={publicacion.preciseLocation} />}
         </Tarjeta>
 
         <Texto variante="titulo-2" accessibilityRole="header">Avance</Texto>
@@ -144,13 +144,13 @@ export default function DetalleSolicitud({ solicitud: s, lado, onCambio, enPanta
           {s.shippingCost > 0 && <Linea nombre="Envío" valor={formatearPrecio(s.shippingCost)} />}
           <View style={[estilos.separador, { backgroundColor: colores.line }]} />
           <Linea nombre="Total" valor={formatearPrecio(s.total)} fuerte />
-          {s.paymentRef && <Texto variante="pista" color="ink2">Referencia de pago: {s.paymentRef}</Texto>}
+          {!!s.paymentRef && <Texto variante="pista" color="ink2">Referencia de pago: {s.paymentRef}</Texto>}
         </Tarjeta>
 
         <Boton texto="Ver la publicación" variante="texto" onPress={() => router.push(`/publicacion/${s.listingId}`)} />
       </ScrollView>
 
-      {(acciones || error) && (
+      {(!!acciones || !!error) && (
         <View style={[estilos.pie, { backgroundColor: colores.surface, borderColor: colores.line, paddingBottom: margenPie(enPantalla ? bottom : 0) }]}>
           <View style={estilos.pieInterior}>
             {error ? <Aviso tipo="error" texto={error} /> : null}
