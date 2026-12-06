@@ -13,6 +13,7 @@ import Insignia from '@/componentes/base/Insignia';
 import Tarjeta from '@/componentes/base/Tarjeta';
 import Texto from '@/componentes/base/Texto';
 import Contenedor from '@/componentes/estructura/Contenedor';
+import { useLetraGrande } from '@/componentes/estructura/useTamano';
 import TarjetaSolicitud from '@/componentes/solicitudes/TarjetaSolicitud';
 import { useSesion } from '@/sesion/SesionContexto';
 import { espacio } from '@/tema/tema';
@@ -28,6 +29,7 @@ async function cargarTodo() {
 export default function Panel() {
   const { perfil } = useSesion();
   const { colores } = useTema();
+  const grande = useLetraGrande();
   const { datos, cargando, error, recargar } = useCarga(cargarTodo, true);
 
   let contenido;
@@ -51,8 +53,9 @@ export default function Panel() {
               <Icono nombre="shield-checkmark-outline" color="brandInk" tam={16} />
               <Texto variante="etiqueta" color="brandInk">Correo verificado</Texto>
             </View>
+            {grande && <Insignia texto={`Plan ${suscripcion.plan.name}`} tipo="suave" />}
           </View>
-          <Insignia texto={`Plan ${suscripcion.plan.name}`} tipo="suave" />
+          {!grande && <Insignia texto={`Plan ${suscripcion.plan.name}`} tipo="suave" />}
         </Tarjeta>
 
         <Tarjeta>
@@ -69,7 +72,7 @@ export default function Panel() {
         </Tarjeta>
 
         <Tarjeta>
-          <View style={estilos.titulo}>
+          <View style={[estilos.titulo, grande && estilos.envolver]}>
             <Texto variante="titulo-2" style={estilos.flex}>Publicaciones activas</Texto>
             <Texto variante="titulo-3">
               {limite === null ? `${suscripcion.listingsUsed} activas` : `${suscripcion.listingsUsed} de ${limite} activas`}
@@ -113,4 +116,5 @@ const estilos = StyleSheet.create({
   flex: { flex: 1 },
   verificado: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   titulo: { flexDirection: 'row', alignItems: 'center', gap: espacio[2] },
+  envolver: { flexWrap: 'wrap' },
 });

@@ -52,8 +52,8 @@ export default function AnilloAvance({ paso, total, titulo, tam = 180, grosor = 
       )}
       {titulo !== undefined && (
         <View style={[estilos.centro, { padding: grosor * 2 }]}>
-          <Texto variante="titulo-2" style={estilos.texto} numberOfLines={3}>{titulo}</Texto>
-          <Texto variante="pista" color="ink2">Paso {paso} de {total}</Texto>
+          <Texto variante="titulo-2" style={estilos.texto} numberOfLines={3} maxFontSizeMultiplier={1.2}>{titulo}</Texto>
+          <Texto variante="pista" color="ink2" maxFontSizeMultiplier={1.2}>Paso {paso} de {total}</Texto>
         </View>
       )}
     </View>

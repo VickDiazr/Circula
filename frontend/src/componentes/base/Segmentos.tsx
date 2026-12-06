@@ -1,5 +1,6 @@
 // Control de segmentos (En curso / Historial) o pestañas subrayadas (Enviadas / Recibidas)
 import { Pressable, StyleSheet, View } from 'react-native';
+import { useLetraGrande } from '@/componentes/estructura/useTamano';
 import { espacio, radio, toque } from '@/tema/tema';
 import { useTema } from '@/tema/TemaContexto';
 import Texto from './Texto';
@@ -15,6 +16,7 @@ type Props<T> = {
 
 export default function Segmentos<T extends string>({ opciones, valor, onCambiar, subrayado }: Props<T>) {
   const { colores } = useTema();
+  const grande = useLetraGrande(); // con letra grande los segmentos van uno debajo del otro
 
   if (subrayado) {
     return (
@@ -34,14 +36,14 @@ export default function Segmentos<T extends string>({ opciones, valor, onCambiar
   }
 
   return (
-    <View style={[estilos.caja, { backgroundColor: colores.sunken }]} accessibilityRole="tablist">
+    <View style={[estilos.caja, grande && estilos.columna, { backgroundColor: colores.sunken }]} accessibilityRole="tablist">
       {opciones.map((o) => {
         const activa = o.valor === valor;
         return (
           <Pressable key={o.valor} onPress={() => onCambiar(o.valor)} accessibilityRole="tab"
             accessibilityState={{ selected: activa }}
             style={[estilos.segmento, activa ? { backgroundColor: colores.surface, borderColor: colores.edge } : { backgroundColor: 'transparent' }]}>
-            <Texto variante="etiqueta-campo" color={activa ? 'ink' : 'ink2'}>{o.texto}</Texto>
+            <Texto variante="etiqueta-campo" color={activa ? 'ink' : 'ink2'} style={estilos.centrado}>{o.texto}</Texto>
           </Pressable>
         );
       })}
@@ -54,8 +56,10 @@ const estilos = StyleSheet.create({
   pestana: { flex: 1, alignItems: 'center', paddingTop: espacio[3], gap: espacio[2], minHeight: toque.minimo },
   linea: { height: 3, width: '75%', borderTopLeftRadius: 3, borderTopRightRadius: 3 },
   caja: { flexDirection: 'row', borderRadius: radio.lg, padding: 4, gap: 4 },
+  columna: { flexDirection: 'column' },
   segmento: {
     flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: toque.minimo,
-    borderRadius: radio.md, borderWidth: 1.5, borderColor: 'transparent',
+    borderRadius: radio.md, borderWidth: 1.5, borderColor: 'transparent', paddingHorizontal: 4,
   },
+  centrado: { textAlign: 'center', alignSelf: 'stretch' },
 });

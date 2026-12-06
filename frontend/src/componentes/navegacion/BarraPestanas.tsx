@@ -45,11 +45,11 @@ export default function BarraPestanas({ state, navigateToTab, pestanas }: Props)
               <Icono nombre={p.icono} color={activa ? 'onBrand' : 'ink2'} tam={22} />
               {!!p.contador && (
                 <View style={[estilos.contador, { backgroundColor: colores.alerta, borderColor: colores.surface }]}>
-                  <Texto variante="etiqueta" color="onAlerta" style={estilos.numero}>{p.contador > 9 ? '9+' : p.contador}</Texto>
+                  <Texto variante="etiqueta" color="onAlerta" style={estilos.numero} maxFontSizeMultiplier={1.3}>{p.contador > 9 ? '9+' : p.contador}</Texto>
                 </View>
               )}
             </View>
-            <Texto variante="etiqueta" color={activa ? 'ink' : 'ink2'} numberOfLines={1} style={estilos.texto}>
+            <Texto variante="etiqueta" color={activa ? 'ink' : 'ink2'} numberOfLines={1} style={estilos.texto} maxFontSizeMultiplier={1.3}>
               {p.titulo}
             </Texto>
           </Pressable>

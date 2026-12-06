@@ -16,6 +16,11 @@ export function columnasDe(clase: ClaseTamano) {
   return 3;
 }
 
+// Letra del sistema al 130 % o más: las filas apretadas pasan a columna
+export function useLetraGrande() {
+  return useWindowDimensions().fontScale >= 1.3;
+}
+
 export function useTamano() {
   const { width } = useWindowDimensions();
   const clase = claseDeAncho(width);
