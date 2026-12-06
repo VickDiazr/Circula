@@ -40,7 +40,7 @@ export default function Segmentos<T extends string>({ opciones, valor, onCambiar
         return (
           <Pressable key={o.valor} onPress={() => onCambiar(o.valor)} accessibilityRole="tab"
             accessibilityState={{ selected: activa }}
-            style={[estilos.segmento, activa && { backgroundColor: colores.surface, borderColor: colores.edge }]}>
+            style={[estilos.segmento, activa ? { backgroundColor: colores.surface, borderColor: colores.edge } : { backgroundColor: 'transparent' }]}>
             <Texto variante="etiqueta-campo" color={activa ? 'ink' : 'ink2'}>{o.texto}</Texto>
           </Pressable>
         );

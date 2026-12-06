@@ -61,7 +61,7 @@ export default function Calendario({ inicio, fin, onCambiar, ocupados = [] }: Pr
       const borde: ViewStyle = contraste ? { borderTopWidth: 2, borderBottomWidth: 2, borderColor: colores.brandInk } : {};
       return { caja: [{ backgroundColor: colores.tint }, borde], texto: 'tintInk' as const, elegido: true };
     }
-    return { caja: [{ borderRadius: R }], texto: 'ink' as const, elegido: false };
+    return { caja: [{ borderRadius: R, backgroundColor: 'transparent' }], texto: 'ink' as const, elegido: false };
   }
 
   // Día ocupado: gris y tachado (con borde en alto contraste)
