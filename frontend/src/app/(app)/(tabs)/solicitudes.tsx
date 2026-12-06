@@ -48,9 +48,10 @@ export default function Solicitudes() {
   const actual = lista.find((s) => s.id === elegida) ?? null;
   const porResponder = (datos?.recibidas ?? []).filter((s) => s.status === 'PENDING').length;
 
+  // En recibidas primero va lo que está por responder
   function cambiarLado(nuevo: Lado) {
     setLado(nuevo);
-    setFiltro('curso');
+    setFiltro(nuevo === 'recibida' ? 'responder' : 'curso');
     setElegida(null);
   }
 
@@ -82,7 +83,8 @@ export default function Solicitudes() {
     );
   }
 
-  const filtros = esPersona
+  // Las enviadas no tienen "Por responder": eso lo decide quien publica
+  const filtros = lado === 'enviada'
     ? [{ valor: 'curso' as const, texto: 'En curso' }, { valor: 'historial' as const, texto: 'Historial' }]
     : [
         { valor: 'responder' as const, texto: 'Por responder' },

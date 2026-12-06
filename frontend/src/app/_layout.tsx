@@ -4,15 +4,23 @@ import { BricolageGrotesque_700Bold } from '@expo-google-fonts/bricolage-grotesq
 import { BricolageGrotesque_800ExtraBold } from '@expo-google-fonts/bricolage-grotesque/800ExtraBold';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SesionProveedor, useSesion } from '@/sesion/SesionContexto';
 import { TemaProveedor, useTema } from '@/tema/TemaContexto';
+
+// La pantalla de carga (logo sobre violeta) sigue hasta tener fuentes y sesión
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 // Sin sesión solo se ve el grupo (auth); con sesión, el grupo (app)
 function Navegacion() {
   const { colores } = useTema();
   const { perfil, listo } = useSesion();
+  useEffect(() => {
+    if (listo) SplashScreen.hideAsync().catch(() => {});
+  }, [listo]);
   if (!listo) return null;
 
   return (

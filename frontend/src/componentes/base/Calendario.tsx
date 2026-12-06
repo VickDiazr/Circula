@@ -1,7 +1,9 @@
 // Calendario para elegir un rango de fechas: primer toque = inicio, segundo = fin.
-// No deja elegir días pasados.
+// Como el prototipo: días cuadrados con esquinas redondeadas, el rango como una franja continua
+// y un punto debajo del día de hoy. No deja elegir días pasados.
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, ViewStyle } from 'react-native';
+import Icono from '@/componentes/base/Icono';
 import Texto from '@/componentes/base/Texto';
 import { espacio, radio, toque } from '@/tema/tema';
 import { useTema } from '@/tema/TemaContexto';
@@ -13,8 +15,11 @@ type Props = {
   onCambiar: (inicio: Date | null, fin: Date | null) => void;
 };
 
+const R = radio.md; // 12 px, como el prototipo
+
 export default function Calendario({ inicio, fin, onCambiar }: Props) {
-  const { colores } = useTema();
+  const { colores, nombre } = useTema();
+  const contraste = nombre === 'contraste-claro';
   const hoyDia = hoy();
   const [mes, setMes] = useState({ anio: hoyDia.getFullYear(), mes: hoyDia.getMonth() });
   const esMesActual = mes.anio === hoyDia.getFullYear() && mes.mes === hoyDia.getMonth();
@@ -29,35 +34,48 @@ export default function Calendario({ inicio, fin, onCambiar }: Props) {
     else onCambiar(inicio, dia);
   }
 
+  // Forma y color de cada día según si es inicio, fin o queda en medio del rango
   function estiloDia(dia: Date) {
     const clave = claveDia(dia);
-    const extremo = (inicio && clave === claveDia(inicio)) || (fin && clave === claveDia(fin));
-    const enMedio = inicio && fin && dia > inicio && dia < fin;
-    if (extremo) return { fondo: colores.brand, texto: 'onBrand' as const };
-    if (enMedio) return { fondo: colores.tint, texto: 'tintInk' as const };
-    return { fondo: 'transparent', texto: 'ink' as const };
+    const esInicio = !!inicio && clave === claveDia(inicio);
+    const esFin = !!fin && clave === claveDia(fin);
+    const enMedio = !!inicio && !!fin && dia > inicio && dia < fin;
+    const conRango = !!inicio && !!fin && !esFin;
+    if (esInicio || esFin) {
+      const forma: ViewStyle = esInicio && conRango
+        ? { borderTopLeftRadius: R, borderBottomLeftRadius: R }
+        : esFin
+          ? { borderTopRightRadius: R, borderBottomRightRadius: R }
+          : { borderRadius: R };
+      return { caja: [forma, { backgroundColor: colores.brand }], texto: 'onBrand' as const, elegido: true };
+    }
+    if (enMedio) {
+      const borde: ViewStyle = contraste ? { borderTopWidth: 2, borderBottomWidth: 2, borderColor: colores.brandInk } : {};
+      return { caja: [{ backgroundColor: colores.tint }, borde], texto: 'tintInk' as const, elegido: true };
+    }
+    return { caja: [{ borderRadius: R }], texto: 'ink' as const, elegido: false };
   }
+
+  const nombreMes = MESES[mes.mes][0].toUpperCase() + MESES[mes.mes].slice(1);
 
   return (
     <View style={estilos.caja}>
       <View style={estilos.cabecera}>
         <Pressable onPress={() => moverMes(-1)} disabled={esMesActual} accessibilityRole="button"
           accessibilityLabel="Mes anterior" style={[estilos.flecha, esMesActual && { opacity: 0.3 }]}>
-          <Texto variante="titulo-3" color="brandInk">‹</Texto>
+          <Icono nombre="chevron-back" color="brandInk" tam={20} />
         </Pressable>
-        <Texto variante="titulo-3" accessibilityRole="header">
-          {MESES[mes.mes][0].toUpperCase() + MESES[mes.mes].slice(1)} {mes.anio}
-        </Texto>
+        <Texto variante="titulo-3" accessibilityRole="header">{nombreMes} de {mes.anio}</Texto>
         <Pressable onPress={() => moverMes(1)} accessibilityRole="button" accessibilityLabel="Mes siguiente"
           style={estilos.flecha}>
-          <Texto variante="titulo-3" color="brandInk">›</Texto>
+          <Icono nombre="chevron-forward" color="brandInk" tam={20} />
         </Pressable>
       </View>
 
       <View style={estilos.fila}>
         {DIAS_SEMANA.map((d, i) => (
-          <View key={i} style={estilos.celda}>
-            <Texto variante="pista" color="ink3">{d}</Texto>
+          <View key={i} style={[estilos.celda, estilos.semana]}>
+            <Texto variante="etiqueta" color="ink3">{d}</Texto>
           </View>
         ))}
       </View>
@@ -67,14 +85,18 @@ export default function Calendario({ inicio, fin, onCambiar }: Props) {
           {semana.map((dia, j) => {
             if (!dia) return <View key={j} style={estilos.celda} />;
             const pasado = dia < hoyDia;
+            const esHoy = claveDia(dia) === claveDia(hoyDia);
             const e = estiloDia(dia);
+            const colorTexto = pasado ? 'ink3' : e.texto;
             return (
-              <Pressable key={j} disabled={pasado} onPress={() => elegir(dia)} style={estilos.celda}
-                accessibilityRole="button" accessibilityState={{ disabled: pasado, selected: e.fondo !== 'transparent' }}
-                accessibilityLabel={`${dia.getDate()} de ${MESES[dia.getMonth()]}`}>
-                <View style={[estilos.dia, { backgroundColor: e.fondo }]}>
-                  <Texto color={pasado ? 'ink3' : e.texto} style={pasado && { opacity: 0.5 }}>{dia.getDate()}</Texto>
-                </View>
+              <Pressable key={j} disabled={pasado} onPress={() => elegir(dia)} style={[estilos.celda, estilos.dia, ...e.caja]}
+                accessibilityRole="button" accessibilityState={{ disabled: pasado, selected: e.elegido }}
+                accessibilityLabel={`${dia.getDate()} de ${MESES[dia.getMonth()]}${esHoy ? ', hoy' : ''}`}>
+                <Texto variante={pasado ? 'cuerpo' : 'boton'} color={colorTexto}
+                  style={contraste && e.texto === 'onBrand' && estilos.subrayado}>
+                  {dia.getDate()}
+                </Texto>
+                {esHoy && <View style={[estilos.hoy, { backgroundColor: colores[colorTexto] }]} />}
               </Pressable>
             );
           })}
@@ -85,10 +107,13 @@ export default function Calendario({ inicio, fin, onCambiar }: Props) {
 }
 
 const estilos = StyleSheet.create({
-  caja: { gap: espacio[1] },
-  cabecera: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  caja: { gap: 4 },
+  cabecera: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: espacio[1] },
   flecha: { width: toque.minimo, height: toque.minimo, alignItems: 'center', justifyContent: 'center' },
   fila: { flexDirection: 'row' },
-  celda: { flex: 1, minHeight: toque.minimo, alignItems: 'center', justifyContent: 'center' },
-  dia: { width: 40, height: 40, borderRadius: radio.pill, alignItems: 'center', justifyContent: 'center' },
+  celda: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  semana: { height: 28 },
+  dia: { height: toque.minimo },
+  hoy: { position: 'absolute', bottom: 5, width: 4, height: 4, borderRadius: 2 },
+  subrayado: { textDecorationLine: 'underline' },
 });

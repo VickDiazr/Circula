@@ -29,8 +29,9 @@ export default function LayoutPestanas() {
   const { perfil } = useSesion();
   const persona = perfil?.role === 'PERSON';
   // Solicitudes que esperan algo de ti; se recalcula al cambiar de pestaña
+  // y al volver de otra pantalla (por ejemplo, después de aceptar o pagar)
   const pedir = useCallback(() => contarDe(persona), [persona]);
-  const { datos: pendientes, recargar } = useCarga(pedir);
+  const { datos: pendientes, recargar } = useCarga(pedir, true);
 
   const pestanas: Pestana[] = persona
     ? [

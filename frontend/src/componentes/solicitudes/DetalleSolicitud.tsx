@@ -15,7 +15,7 @@ import Dialogo from '@/componentes/base/Dialogo';
 import Miniatura from '@/componentes/base/Miniatura';
 import Tarjeta from '@/componentes/base/Tarjeta';
 import Texto from '@/componentes/base/Texto';
-import { espacio } from '@/tema/tema';
+import { espacio, margenPie } from '@/tema/tema';
 import { useTema } from '@/tema/TemaContexto';
 import { etiquetaSolicitud, Lado, pasoActual, PASOS, siguienteAccion } from '@/utilidades/estadosSolicitud';
 import { diasEntre } from '@/utilidades/fechas';
@@ -104,7 +104,8 @@ export default function DetalleSolicitud({ solicitud: s, lado, onCambio, enPanta
 
   return (
     <View style={estilos.flex}>
-      <ScrollView contentContainerStyle={[estilos.contenido, enPantalla && estilos.centrado]}>
+      <ScrollView contentContainerStyle={[estilos.contenido, enPantalla && estilos.centrado,
+        enPantalla && !(acciones || error) && { paddingBottom: bottom + espacio[4] }]}>
         <Tarjeta style={estilos.anillo}>
           {cerrada ? (
             <Texto variante="titulo-2" color="alertaInk">{estado.texto}</Texto>
@@ -148,7 +149,7 @@ export default function DetalleSolicitud({ solicitud: s, lado, onCambio, enPanta
       </ScrollView>
 
       {(acciones || error) && (
-        <View style={[estilos.pie, { backgroundColor: colores.surface, borderColor: colores.line, paddingBottom: (enPantalla ? bottom : 0) + espacio[4] }]}>
+        <View style={[estilos.pie, { backgroundColor: colores.surface, borderColor: colores.line, paddingBottom: margenPie(enPantalla ? bottom : 0) }]}>
           <View style={estilos.pieInterior}>
             {error ? <Aviso tipo="error" texto={error} /> : null}
             {acciones}

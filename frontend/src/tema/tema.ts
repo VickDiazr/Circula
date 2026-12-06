@@ -43,6 +43,12 @@ export const espacio = Object.fromEntries(
   tokens.spacing.tokens.map((t) => [t.name.replace('space-', ''), px(t.value)]),
 ) as Record<1 | 2 | 3 | 4 | 6, number>;
 
+// Espacio debajo de un botón fijo abajo: si el celular ya tiene borde inferior (barra de inicio),
+// basta un poco más; si no, el margen normal
+export function margenPie(bordeAbajo: number) {
+  return Math.max(bordeAbajo + espacio[2], espacio[4]);
+}
+
 // Radios: radio.xl = 16
 export const radio = Object.fromEntries(
   tokens.radius.tokens.map((t) => [t.name.replace('radius-', ''), px(t.value)]),
