@@ -4,6 +4,7 @@ import { Reservation } from '@/api/tipos';
 import EtiquetaEstado from '@/componentes/base/EtiquetaEstado';
 import Icono from '@/componentes/base/Icono';
 import Texto from '@/componentes/base/Texto';
+import { useLetraGrande } from '@/componentes/estructura/useTamano';
 import { espacio, radio } from '@/tema/tema';
 import { useTema } from '@/tema/TemaContexto';
 import { etiquetaSolicitud, Lado, pasoActual, PASOS, siguienteAccion } from '@/utilidades/estadosSolicitud';
@@ -14,15 +15,18 @@ type Props = { solicitud: Reservation; lado: Lado; seleccionada?: boolean; onPre
 
 export default function TarjetaSolicitud({ solicitud: s, lado, seleccionada, onPress }: Props) {
   const { colores } = useTema();
+  const grande = useLetraGrande(); // con letra grande el total va debajo y no al lado
   const estado = etiquetaSolicitud(s.status, lado);
   const fechas = `${formatearFecha(s.startDate)} al ${formatearFecha(s.endDate)}`;
   const sigue = siguienteAccion(s, lado);
+  // En recibidas se muestra quién pide (si el back lo manda)
+  const quien = lado === 'recibida' && s.renterName ? `Lo solicita: ${s.renterName}` : '';
 
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${s.listing.name}, ${fechas}, ${formatearPrecio(s.total)}, ${estado.texto}. ${sigue}`}
+      accessibilityLabel={`${s.listing.name}, ${quien ? quien + ', ' : ''}${fechas}, ${formatearPrecio(s.total)}, ${estado.texto}. ${sigue}`}
       accessibilityState={{ selected: !!seleccionada }}
       style={({ pressed }) => [
         estilos.fila,
@@ -40,14 +44,18 @@ export default function TarjetaSolicitud({ solicitud: s, lado, seleccionada, onP
       </View>
       <View style={estilos.info}>
         <Texto variante="titulo-tarjeta" numberOfLines={2}>{s.listing.name}</Texto>
+        {!!quien && <Texto variante="pista" color="ink2">{quien}</Texto>}
         <Texto variante="pista" color="ink2">{fechas}</Texto>
         <Texto variante="pista" color="ink3">{sigue}</Texto>
         <EtiquetaEstado texto={estado.texto} tipo={estado.tipo} />
+        {grande && <Texto variante="titulo-3">{formatearPrecio(s.total)}</Texto>}
       </View>
-      <View style={estilos.total}>
-        <Texto variante="titulo-3">{formatearPrecio(s.total)}</Texto>
-        <Icono nombre="chevron-forward" tam={18} />
-      </View>
+      {!grande && (
+        <View style={estilos.total}>
+          <Texto variante="titulo-3">{formatearPrecio(s.total)}</Texto>
+          <Icono nombre="chevron-forward" tam={18} />
+        </View>
+      )}
     </Pressable>
   );
 }

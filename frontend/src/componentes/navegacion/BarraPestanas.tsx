@@ -41,15 +41,15 @@ export default function BarraPestanas({ state, navigateToTab, pestanas }: Props)
         return (
           <Pressable key={p.ruta} onPress={() => ir(p.ruta)} accessibilityRole="tab" accessibilityLabel={etiqueta}
             accessibilityState={{ selected: activa }} style={esTablet ? estilos.itemRiel : estilos.item}>
-            <View style={[estilos.pildora, activa && { backgroundColor: colores.brand }]}>
+            <View style={[estilos.pildora, { backgroundColor: activa ? colores.brand : 'transparent' }]}>
               <Icono nombre={p.icono} color={activa ? 'onBrand' : 'ink2'} tam={22} />
               {!!p.contador && (
                 <View style={[estilos.contador, { backgroundColor: colores.alerta, borderColor: colores.surface }]}>
-                  <Texto variante="etiqueta" color="onAlerta" style={estilos.numero}>{p.contador > 9 ? '9+' : p.contador}</Texto>
+                  <Texto variante="etiqueta" color="onAlerta" style={estilos.numero} maxFontSizeMultiplier={1.3}>{p.contador > 9 ? '9+' : p.contador}</Texto>
                 </View>
               )}
             </View>
-            <Texto variante="etiqueta" color={activa ? 'ink' : 'ink2'} numberOfLines={1} style={estilos.texto}>
+            <Texto variante="etiqueta" color={activa ? 'ink' : 'ink2'} numberOfLines={1} style={estilos.texto} maxFontSizeMultiplier={1.3}>
               {p.titulo}
             </Texto>
           </Pressable>
@@ -64,7 +64,8 @@ const estilos = StyleSheet.create({
   riel: { width: 112, borderRightWidth: 1, gap: espacio[4], alignItems: 'center' },
   item: { flex: 1, alignItems: 'center', gap: 4, minHeight: 56 },
   itemRiel: { alignItems: 'center', gap: 4, minHeight: 56, width: '100%' },
-  // Radio = mitad del alto: en Android un radio mayor dibuja mal la píldora
+  // Radio = mitad del alto. El fondo siempre existe (transparente si no está activa):
+  // en Android, si el fondo aparece después de dibujarse, se pierde el redondeo
   pildora: { width: 56, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   contador: {
     position: 'absolute', top: -7, right: 2, minWidth: 22, height: 22, borderRadius: 11, borderWidth: 2,

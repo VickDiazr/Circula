@@ -32,7 +32,7 @@ export default function LineaTiempo({ pasos }: { pasos: Paso[] }) {
             </View>
             <View style={estilos.texto}>
               <Texto variante="etiqueta-campo" color={p.estado === 'pendiente' ? 'ink2' : 'ink'}>{p.titulo}</Texto>
-              {p.detalle && <Texto variante="pista" color="ink2">{p.detalle}</Texto>}
+              {!!p.detalle && <Texto variante="pista" color="ink2">{p.detalle}</Texto>}
             </View>
           </View>
         );

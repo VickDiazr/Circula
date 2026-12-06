@@ -103,8 +103,11 @@ export default function Solicitar() {
 
       <Texto variante="titulo-2" accessibilityRole="header">Elige las fechas</Texto>
       <Tarjeta>
-        <Calendario inicio={inicio} fin={fin} onCambiar={(a, b) => { setInicio(a); setFin(b); setError(''); }} />
-        <Texto variante="pista" color="ink2">Toca el día de inicio y luego el día de devolución.</Texto>
+        <Calendario inicio={inicio} fin={fin} ocupados={p.busyDates}
+          onCambiar={(a, b) => { setInicio(a); setFin(b); setError(''); }} />
+        <Texto variante="pista" color="ink2">
+          Toca el día de inicio y luego el día de devolución.{p.busyDates?.length ? ' Los días tachados ya están ocupados.' : ''}
+        </Texto>
       </Tarjeta>
 
       {costos && desde && hasta && (

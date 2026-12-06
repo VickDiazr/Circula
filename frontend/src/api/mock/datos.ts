@@ -142,5 +142,7 @@ export function reservasIniciales(): ReservationMock[] {
     r(5, 5, 1, 'PAID', -1, 1, 15000, 'SIM-0005'),
     // Valentina ya devolvió el kit de luces
     r(6, 3, 1, 'PAID', -12, -11, 45000, 'SIM-0006'),
+    // Andrés ya tiene la carpa en unos días: salen ocupados en el calendario
+    r(7, 4, 6, 'PAID', 9, 11, 35000, 'SIM-0007'),
   ];
 }

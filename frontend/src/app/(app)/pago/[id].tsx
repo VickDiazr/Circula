@@ -202,7 +202,7 @@ const estilos = StyleSheet.create({
   flex: { flex: 1 },
   separador: { height: 1 },
   punteado: { borderTopWidth: 1.5, borderStyle: 'dashed' },
-  linea: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: espacio[3] },
+  linea: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: espacio[3] },
   metodos: { gap: espacio[3] },
   dos: { flexDirection: 'row', gap: espacio[3] },
 });
