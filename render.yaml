@@ -22,8 +22,18 @@ services:
         generateValue: true
       - key: MAIL_DRIVER
         value: console
+      - key: PUBLIC_BASE_URL
+        value: https://circula-api-o6yf.onrender.com
       - key: STORAGE_DRIVER
-        value: local
+        value: r2
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BUCKET
+        sync: false
 databases:
   - name: circula-db
     plan: free

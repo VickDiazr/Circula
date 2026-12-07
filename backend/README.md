@@ -142,7 +142,9 @@ El archivo `render.yaml`, en la raíz del repositorio, describe el servicio web 
 2. Conecta tu cuenta de GitHub y elige el repositorio y la rama `back`.
 3. Pulsa Apply.
 
-Render crea dos recursos en la región Virginia: el servicio web `circula-api` y la base PostgreSQL 17 `circula-db`. Al arrancar, el servicio aplica las migraciones y el seed, que es idempotente, y después inicia la API. `JWT_SECRET` y `WEBHOOK_SECRET` se generan solos. La URL pública sale de `RENDER_EXTERNAL_URL`, que Render define por su cuenta.
+Render crea dos recursos en la región Virginia: el servicio web `circula-api` y la base PostgreSQL 17 `circula-db`. Al arrancar, el servicio aplica las migraciones y el seed, que es idempotente, y después inicia la API. `JWT_SECRET` y `WEBHOOK_SECRET` se generan solos. `PUBLIC_BASE_URL` queda fija en la URL del servicio, `https://circula-api-o6yf.onrender.com`.
+
+Las fotos se guardan en Cloudflare R2 (`STORAGE_DRIVER=r2`). En un servicio que ya existe, Render no toma del Blueprint los valores de `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` y `R2_BUCKET`: hay que escribirlos a mano en Environment y elegir Save, rebuild, and deploy. Mientras falten, la versión nueva no arranca y Render sigue sirviendo la anterior.
 
 El correo usa el driver `console`, así que no se envía nada. Para obtener el código de verificación de una cuenta nueva, abre el servicio en Render, entra a Logs y busca el mensaje con el código.
 
@@ -152,7 +154,7 @@ Límites del plan gratuito:
 
 - El servicio se duerme tras 15 minutos sin tráfico y tarda cerca de un minuto en despertar.
 - Las tareas programadas no corren mientras el servicio duerme.
-- El disco es temporal. Las fotos del driver `local` se pierden en cada reinicio, redespliegue o suspensión. Para conservarlas, usa `STORAGE_DRIVER=r2`.
+- El disco es temporal. Con el driver `local`, las fotos se pierden en cada reinicio, redespliegue o suspensión; por eso el Blueprint usa `r2`.
 - La base gratuita tiene 1 GB y vence 30 días después de crearse. Render la borra tras 14 días de gracia.
 
 ## Pruebas
