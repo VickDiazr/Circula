@@ -57,7 +57,7 @@ Todas están explicadas en `.env.example`. Las obligatorias son `DATABASE_URL`, 
 
 | Grupo | Variables | Valor por defecto |
 |---|---|---|
-| Servidor | `PORT`, `PUBLIC_BASE_URL`, `DB_POOL_MAX` | 8080, `http://localhost:<PORT>`, 10 |
+| Servidor | `PORT`, `PUBLIC_BASE_URL`, `DB_POOL_MAX` | 8080, `RENDER_EXTERNAL_URL` si existe y si no `http://localhost:<PORT>`, 10 |
 | Plazos de reserva | `PENDING_TTL_HOURS`, `PAYMENT_TTL_HOURS`, `AUTO_COMPLETE_AFTER_END_HOURS` | 24, 24, 48 |
 | Login | `LOGIN_MAX_ATTEMPTS`, `LOGIN_LOCK_MINUTES` | 3, 15 |
 | Tokens | `ACCESS_TOKEN_TTL_MINUTES`, `REFRESH_TOKEN_TTL_DAYS` | 15, 30 |
@@ -133,6 +133,27 @@ curl -i -X POST http://localhost:8080/api/v1/webhooks/payments \
 ```
 
 Si se aprueba un pago cuando la reserva ya estaba pagada o ya no admite pago, el pago queda `REFUNDED` y se llama a `refund` en la pasarela.
+
+## Despliegue en Render
+
+El archivo `render.yaml`, en la raíz del repositorio, describe el servicio web y la base de datos.
+
+1. En el panel de Render, elige New y luego Blueprint.
+2. Conecta tu cuenta de GitHub y elige el repositorio y la rama `back`.
+3. Pulsa Apply.
+
+Render crea dos recursos en la región Virginia: el servicio web `circula-api` y la base PostgreSQL 17 `circula-db`. Al arrancar, el servicio aplica las migraciones y el seed, que es idempotente, y después inicia la API. `JWT_SECRET` y `WEBHOOK_SECRET` se generan solos. La URL pública sale de `RENDER_EXTERNAL_URL`, que Render define por su cuenta.
+
+El correo usa el driver `console`, así que no se envía nada. Para obtener el código de verificación de una cuenta nueva, abre el servicio en Render, entra a Logs y busca el mensaje con el código.
+
+El front debe usar esta URL base: `https://<servicio>.onrender.com/api/v1`, donde `<servicio>` es el nombre que Render asigna al servicio (por defecto, `circula-api`).
+
+Límites del plan gratuito:
+
+- El servicio se duerme tras 15 minutos sin tráfico y tarda cerca de un minuto en despertar.
+- Las tareas programadas no corren mientras el servicio duerme.
+- El disco es temporal. Las fotos del driver `local` se pierden en cada reinicio, redespliegue o suspensión. Para conservarlas, usa `STORAGE_DRIVER=r2`.
+- La base gratuita tiene 1 GB y vence 30 días después de crearse. Render la borra tras 14 días de gracia.
 
 ## Pruebas
 
