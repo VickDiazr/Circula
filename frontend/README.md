@@ -23,15 +23,20 @@ npm test           # corre las pruebas
 
 ## Datos de ejemplo
 
-Mientras el backend no esté listo, la app usa un backend de ejemplo en memoria (`src/api/mock/`). Se reinicia cada vez que se recarga la app.
+Por defecto la app usa un backend de ejemplo en memoria (`src/api/mock/`) con las mismas reglas del contrato v2. Se reinicia cada vez que se recarga la app. La versión web publicada (https://circula.expo.app) usa estos datos.
 
-- Para usar el backend real: poner `USAR_MOCK = false` en `src/api/config.ts` y definir la dirección en un archivo `.env`:
-  `EXPO_PUBLIC_API_URL=http://<ip-del-backend>:8080`
+- Para usar el backend real, crear `frontend/.env.local` con:
+  ```
+  EXPO_PUBLIC_USAR_MOCK=false
+  EXPO_PUBLIC_API_URL=https://circula-api-o6yf.onrender.com/api/v1
+  ```
+  (o `http://<ip-del-computador>:8080/api/v1` si el back corre en local). El servidor de Render se apaga tras 15 min sin uso y tarda cerca de 1 min en despertar.
 - Cuentas de ejemplo (contraseña `Circula123`), con los negocios y personas del prototipo:
   - Persona: `persona@circula.co` (Valentina Ríos), `camila@circula.co` (Camila Torres)
   - Empresa: `empresa@circula.co` (Alquileres El Roble)
   - Otras que solo publican: `lumen@circula.co`, `montana@circula.co`, `andres@circula.co`, `laura@circula.co`, `camilo@circula.co`
 - Código para confirmar el correo: `123456`
+- Tarjeta de prueba: `4242 4242 4242 4242`, vence `12/30`, código `123`. Si termina en `0000` el pago se rechaza y si termina en `1111` el banco no responde (queda en proceso).
 
 ## Carpetas
 

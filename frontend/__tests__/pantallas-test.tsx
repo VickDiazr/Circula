@@ -37,7 +37,7 @@ test('HU 2: ingresar con una contraseña mala muestra un error', async () => {
   await escribir('Correo electrónico', 'persona@circula.co');
   await escribir('Contraseña', 'mala12345');
   await tocar('Ingresar');
-  expect(await screen.findByText('Correo o contraseña incorrectos.')).toBeTruthy();
+  expect(await screen.findByText(/Correo o contraseña incorrectos. Te quedan 2 intentos/)).toBeTruthy();
 });
 
 test('HU 5: publicar sin datos muestra los errores', async () => {
