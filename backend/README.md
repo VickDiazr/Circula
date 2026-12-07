@@ -2,7 +2,7 @@
 
 API REST de Circula, la aplicación móvil para alquilar objetos entre personas y empresas. Está hecha con NestJS, Prisma y PostgreSQL, y sigue el contrato de API del proyecto (`/api/v1`).
 
-Estado actual (etapa 1): cuentas y autenticación (registro, verificación del correo, login con bloqueo, renovación y cierre de sesión, perfil y eliminación de cuenta) y los catálogos de categorías, zonas y planes. Las publicaciones, las reservas, los pagos, la suscripción y los reportes llegan en las etapas 2 y 3.
+Estado actual (etapas 1 y 2): cuentas y autenticación, catálogos, publicaciones con fotos, reservas (crear, responder, cancelar, confirmar entrega y devolución) y las tareas programadas que vencen solicitudes y cierran reservas. Los pagos, la suscripción, el webhook y los reportes llegan en la etapa 3.
 
 ## Requisitos
 
@@ -66,6 +66,9 @@ Todas están explicadas en `.env.example`. Las obligatorias son `DATABASE_URL`, 
 | Montos | `COMMISSION_RATE`, `SERVICE_FEE_RATE`, `POLICY_RATE`, `SHIPPING_FLAT_FEE` | 0.05, 0, 0.10, 0 |
 | Política de datos | `POLICY_VERSION` | 1.0 |
 | Drivers | `MAIL_DRIVER`, `STORAGE_DRIVER`, `PAYMENT_DRIVER` | console, local, simulated |
+| Tareas programadas | `SCHEDULER_ENABLED` | true |
+
+Las tareas programadas corren cada minuto: vencen las solicitudes pendientes y las aceptadas sin pago, y cierran las reservas pagadas, entregadas o devueltas cuando pasa el plazo posterior a la fecha de fin y no hay reportes abiertos. Las pruebas las apagan con `SCHEDULER_ENABLED=false` y llaman los métodos directamente.
 
 El registro exige que `policyVersion` sea igual a `POLICY_VERSION`; de lo contrario responde `VALIDATION`.
 
@@ -115,6 +118,9 @@ backend/
     prisma/            cliente de Prisma con el adaptador de pg
     auth/              rutas 1 a 8: registro, verificación, login, tokens, perfil
     catalogs/          rutas 9 a 11: categorías, zonas y planes
+    listings/          rutas 12 a 18: publicaciones, fotos y límite del plan
+    reservations/      rutas 19 a 22 y 24 a 26: reservas y cálculo de montos
+    tasks/             tareas programadas de vencimiento y cierre
     audit/             escritura en event_log
     mail/              puerto de correo y drivers console y resend
     storage/           puerto de almacenamiento, drivers e imágenes con sharp
