@@ -1,0 +1,19 @@
+{
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "local"
+  },
+  "build": {
+    "ejemplo": {
+      "distribution": "internal",
+      "android": { "buildType": "apk" }
+    },
+    "real": {
+      "extends": "ejemplo",
+      "env": {
+        "EXPO_PUBLIC_USAR_MOCK": "false",
+        "EXPO_PUBLIC_API_URL": "https://circula-api-o6yf.onrender.com/api/v1"
+      }
+    }
+  }
+}
