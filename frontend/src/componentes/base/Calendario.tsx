@@ -52,7 +52,7 @@ export default function Calendario({ inicio, fin, onCambiar, ocupados = [] }: Pr
     if (esInicio || esFin) {
       const forma: ViewStyle = esInicio && conRango
         ? { borderTopLeftRadius: R, borderBottomLeftRadius: R }
-        : esFin
+        : esFin && !esInicio // un solo día (inicio = fin) queda redondo
           ? { borderTopRightRadius: R, borderBottomRightRadius: R }
           : { borderRadius: R };
       return { caja: [forma, { backgroundColor: colores.brand }], texto: 'onBrand' as const, elegido: true };
