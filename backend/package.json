@@ -16,6 +16,7 @@
     "typecheck": "tsc --noEmit",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
+    "db:demo": "tsx prisma/seed-demo.ts",
     "test": "NODE_OPTIONS=--experimental-vm-modules jest --ci"
   },
   "dependencies": {
