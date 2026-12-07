@@ -37,6 +37,22 @@ describe('Bloqueo de login', () => {
     expect(actions).toEqual(['REGISTER', 'EMAIL_VERIFIED', 'LOGIN_FAILED', 'LOGIN_FAILED', 'LOGIN_LOCKED']);
   });
 
+  it('bloquea la cuenta aunque los fallos lleguen en paralelo', async () => {
+    const { email, id } = await ctx.registerAndVerify();
+    const responses = await Promise.all(Array.from({ length: 10 }, () => login(email, 'incorrecta')));
+    expect(responses.every((r) => r.status === 401 && r.body.code === 'INVALID_CREDENTIALS')).toBe(true);
+    const lefts = responses.map((r) => r.body.details.attemptsLeft as number).sort((a, b) => b - a);
+    expect(lefts).toEqual([2, 1, 0, 0, 0, 0, 0, 0, 0, 0]);
+
+    const profile = await ctx.prisma.profile.findUniqueOrThrow({ where: { id } });
+    expect(profile.failedLoginAttempts).toBe(10);
+    expect(profile.lockedUntil!.getTime()).toBeGreaterThan(Date.now());
+
+    const next = await login(email, PASSWORD);
+    expect(next.status).toBe(429);
+    expect(next.body.code).toBe('ACCOUNT_LOCKED');
+  });
+
   it('permite entrar cuando vence el bloqueo y reinicia el contador', async () => {
     const { email, id } = await ctx.registerAndVerify();
     for (let i = 0; i < 3; i++) await login(email, 'incorrecta');

@@ -156,20 +156,11 @@ export class AuthService {
     const lockExpired = profile.lockedUntil !== null;
 
     if (!(await this.passwords.verify(profile.passwordHash, dto.password))) {
-      const base = lockExpired ? 0 : profile.failedLoginAttempts;
-      const attempts = base + 1;
-      const locked = attempts >= this.config.loginMaxAttempts;
-      await this.prisma.profile.update({
-        where: { id: profile.id },
-        data: {
-          failedLoginAttempts: attempts,
-          lockedUntil: locked ? new Date(now.getTime() + this.config.loginLockMinutes * 60_000) : null,
-        },
-      });
+      const attempts = await this.registerFailedLogin(profile.id, now);
       const attemptsLeft = Math.max(0, this.config.loginMaxAttempts - attempts);
       await this.audit.log({
         actorId: profile.id,
-        action: locked ? 'LOGIN_LOCKED' : 'LOGIN_FAILED',
+        action: attempts === this.config.loginMaxAttempts ? 'LOGIN_LOCKED' : 'LOGIN_FAILED',
         entity: 'profile',
         entityId: profile.id,
         metadata: { attemptsLeft },
@@ -253,6 +244,22 @@ export class AuthService {
 
     await this.audit.log({ actorId: profileId, action: 'ACCOUNT_DELETED', entity: 'profile', entityId: profileId });
     if (avatarKey) await this.storage.delete(avatarKey).catch(() => undefined);
+  }
+
+  private async registerFailedLogin(profileId: number, now: Date): Promise<number> {
+    const max = this.config.loginMaxAttempts;
+    const lockUntil = new Date(now.getTime() + this.config.loginLockMinutes * 60_000);
+    const rows = await this.prisma.$queryRaw<{ attempts: number }[]>(Prisma.sql`
+      UPDATE "profile" SET
+        "failed_login_attempts" = CASE WHEN "locked_until" IS NOT NULL AND "locked_until" <= ${now}::timestamptz THEN 1 ELSE "failed_login_attempts" + 1 END,
+        "locked_until" = CASE
+          WHEN (CASE WHEN "locked_until" IS NOT NULL AND "locked_until" <= ${now}::timestamptz THEN 1 ELSE "failed_login_attempts" + 1 END) >= ${max}::int
+          THEN (CASE WHEN "locked_until" IS NOT NULL AND "locked_until" > ${now}::timestamptz THEN "locked_until" ELSE ${lockUntil}::timestamptz END)
+          ELSE NULL END,
+        "updated_at" = ${now}::timestamptz
+      WHERE "id" = ${profileId}
+      RETURNING "failed_login_attempts" AS "attempts"`);
+    return rows[0].attempts;
   }
 
   private codeExpiry(): Date {
