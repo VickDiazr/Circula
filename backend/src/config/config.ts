@@ -37,6 +37,7 @@ export interface AppConfig {
   r2SecretAccessKey: string;
   r2Bucket: string;
   paymentDriver: PaymentDriver;
+  schedulerEnabled: boolean;
 }
 
 type Env = Record<string, string | undefined>;
@@ -75,6 +76,15 @@ export function loadConfig(env: Env = process.env): AppConfig {
       return fallback;
     }
     return raw as T;
+  };
+
+  const flag = (name: string, fallback: boolean): boolean => {
+    const raw = env[name]?.trim().toLowerCase();
+    if (!raw) return fallback;
+    if (raw === 'true') return true;
+    if (raw === 'false') return false;
+    problems.push(`${name} debe ser true o false`);
+    return fallback;
   };
 
   const port = number('PORT', 8080, { integer: true, min: 1, max: 65535 });
@@ -117,6 +127,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
     r2SecretAccessKey: '',
     r2Bucket: '',
     paymentDriver,
+    schedulerEnabled: flag('SCHEDULER_ENABLED', true),
   };
 
   if (mailDriver === 'resend') config.resendApiKey = required('RESEND_API_KEY');

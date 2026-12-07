@@ -30,6 +30,9 @@ export const Errors = {
   emailTaken: () => new AppError('EMAIL_TAKEN', 409, 'Ya existe una cuenta con ese correo.'),
   activeRental: (message: string) => new AppError('ACTIVE_RENTAL', 409, message),
   datesTaken: () => new AppError('DATES_TAKEN', 409, 'Las fechas elegidas ya están reservadas.'),
+  planLimit: (message: string) => new AppError('PLAN_LIMIT', 409, message),
+  listingPaused: () => new AppError('LISTING_PAUSED', 409, 'La publicación está pausada y no recibe solicitudes.'),
+  invalidStatus: (message = 'La acción no aplica al estado actual.') => new AppError('INVALID_STATUS', 409, message),
   accountLocked: (retryAfter: number) =>
     AppError.retryable('ACCOUNT_LOCKED', 'La cuenta está bloqueada por demasiados intentos fallidos.', retryAfter),
   tooManyRequests: (retryAfter: number) => AppError.retryable('TOO_MANY_REQUESTS', 'Espera antes de pedir otro código.', retryAfter),

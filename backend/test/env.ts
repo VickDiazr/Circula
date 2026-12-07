@@ -3,3 +3,4 @@ process.env['WEBHOOK_SECRET'] = 'secreto-webhook-de-pruebas';
 process.env['STORAGE_DRIVER'] = 'memory';
 process.env['MAIL_DRIVER'] = 'console';
 process.env['DB_POOL_MAX'] = '1';
+process.env['SCHEDULER_ENABLED'] = 'false';

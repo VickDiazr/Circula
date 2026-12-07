@@ -2,10 +2,13 @@ import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
+import sharp from 'sharp';
+import { ListingStatus, ReservationStatus } from '../generated/prisma/client.js';
 import { AppModule } from '../src/app.module.js';
 import { MailMessage, MailPort } from '../src/mail/mail.port.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { configureApp } from '../src/setup.js';
+import { todayInColombia } from '../src/common/dates.js';
 
 export const PASSWORD = 'ClaveSegura123';
 
@@ -70,4 +73,62 @@ export async function createTestApp(): Promise<TestContext> {
   };
 
   return { app, prisma: app.get(PrismaService), mails, http, codeFor, register, registerAndVerify };
+}
+
+export const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
+
+export function dayFromNow(days: number): string {
+  const base = new Date(todayInColombia() + 'T00:00:00Z');
+  base.setUTCDate(base.getUTCDate() + days);
+  return base.toISOString().slice(0, 10);
+}
+
+export const pngBuffer = (color = '#336699') =>
+  sharp({ create: { width: 64, height: 48, channels: 3, background: color } }).png().toBuffer();
+
+export async function createListingRow(
+  ctx: TestContext,
+  ownerId: number,
+  overrides: Partial<{ title: string; status: ListingStatus; pricePerDay: number; categoryId: number; zoneId: number; createdAt: Date }> = {},
+) {
+  const category = await ctx.prisma.category.findFirstOrThrow({ orderBy: { id: 'asc' } });
+  const zone = await ctx.prisma.zone.findFirstOrThrow({ orderBy: { id: 'asc' } });
+  return ctx.prisma.listing.create({
+    data: {
+      ownerId,
+      categoryId: overrides.categoryId ?? category.id,
+      zoneId: overrides.zoneId ?? zone.id,
+      title: overrides.title ?? 'Taladro percutor',
+      description: 'Taladro de 750 W con juego de brocas.',
+      pricePerDay: overrides.pricePerDay ?? 20000,
+      pickupAddress: 'Carrera 13 # 50-10, Bogotá',
+      status: overrides.status ?? 'ACTIVE',
+      createdAt: overrides.createdAt,
+    },
+  });
+}
+
+export async function createReservationRow(
+  ctx: TestContext,
+  listingId: number,
+  renterId: number,
+  startDate: string,
+  endDate: string,
+  status: ReservationStatus = 'PENDING',
+  extra: Partial<{ expiresAt: Date | null }> = {},
+) {
+  const days = Math.round((Date.parse(endDate) - Date.parse(startDate)) / 86_400_000) + 1;
+  return ctx.prisma.reservation.create({
+    data: {
+      listingId,
+      renterId,
+      status,
+      startDate: new Date(`${startDate}T00:00:00Z`),
+      endDate: new Date(`${endDate}T00:00:00Z`),
+      pricePerDay: 20000,
+      rentalAmount: 20000 * days,
+      totalAmount: 20000 * days,
+      expiresAt: extra.expiresAt ?? null,
+    },
+  });
 }

@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { AccountStatus, Prisma, ReservationStatus, Role } from '../../generated/prisma/client.js';
 import { AuditService } from '../audit/audit.service.js';
 import { Errors } from '../common/app-error.js';
+import { BLOCKING_STATUSES } from '../common/reservation-status.js';
 import { AppConfig } from '../config/config.js';
 import { APP_CONFIG } from '../config/config.module.js';
 import { MailService } from '../mail/mail.service.js';
@@ -13,13 +14,6 @@ import { hashCode, newVerificationCode, safeEqual, sha256 } from './crypto.js';
 import { PasswordsService } from './passwords.service.js';
 import { profileInclude, ProfileView, toProfileView } from './profile.view.js';
 import { TokensService, TokenPair } from './tokens.service.js';
-
-const BLOCKING_RESERVATION_STATUSES = [
-  ReservationStatus.ACCEPTED,
-  ReservationStatus.PAYMENT_PENDING,
-  ReservationStatus.PAID,
-  ReservationStatus.DELIVERED,
-];
 
 export interface Session extends TokenPair {
   profile: ProfileView;
@@ -211,7 +205,7 @@ export class AuthService {
 
     await this.prisma.$transaction(async (tx) => {
       const active = await tx.reservation.count({
-        where: { status: { in: BLOCKING_RESERVATION_STATUSES }, OR: [{ renterId: profileId }, { listing: { ownerId: profileId } }] },
+        where: { status: { in: BLOCKING_STATUSES }, OR: [{ renterId: profileId }, { listing: { ownerId: profileId } }] },
       });
       if (active > 0) throw Errors.activeRental('Tienes reservas en curso. Finalízalas antes de eliminar tu cuenta.');
 

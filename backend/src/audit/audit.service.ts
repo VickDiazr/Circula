@@ -16,6 +16,16 @@ export class AuditService {
 
   constructor(private readonly prisma: PrismaService) {}
 
+  statusChange(entry: { actorId: number | null; entity: string; entityId: number; from: string | null; to: string }): Promise<void> {
+    return this.log({
+      actorId: entry.actorId,
+      action: 'STATUS_CHANGED',
+      entity: entry.entity,
+      entityId: entry.entityId,
+      metadata: { from: entry.from, to: entry.to },
+    });
+  }
+
   async log(entry: AuditEntry): Promise<void> {
     try {
       await this.prisma.eventLog.create({
