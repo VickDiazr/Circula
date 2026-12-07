@@ -10,7 +10,7 @@ describe('reglas de negocio', () => {
     expect(calcularMontos(25000, '2026-12-10', '2026-12-12', 'PICKUP')).toEqual({
       pricePerDay: 25000, days: 3, rentalAmount: 75000, serviceFee: 0, shippingCost: 0, policyCost: 7500, totalAmount: 82500,
     });
-    expect(calcularMontos(25000, '2026-12-10', '2026-12-12', 'SHIPPING').shippingCost).toBeGreaterThan(0);
+    expect(calcularMontos(25000, '2026-12-10', '2026-12-12', 'SHIPPING').totalAmount).toBe(82500); // envío en 0 como en el back
   });
 
   test('la comisión solo se cobra a empresas (RNF 26)', () => {

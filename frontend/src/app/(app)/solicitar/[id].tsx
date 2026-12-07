@@ -118,7 +118,7 @@ export default function Solicitar() {
       <Texto variante="titulo-2" accessibilityRole="header">¿Cómo lo recibes?</Texto>
       <View style={estilos.opciones} accessibilityRole="radiogroup" accessibilityLabel="Cómo lo recibes">
         <OpcionTarjeta titulo="Lo recojo" icono="walk-outline" seleccionada={entrega === 'PICKUP'} onPress={() => setEntrega('PICKUP')} />
-        <OpcionTarjeta titulo={`Envío (${formatearPrecio(TARIFAS_EJEMPLO.envio)})`} icono="bicycle-outline"
+        <OpcionTarjeta titulo={`Envío (${TARIFAS_EJEMPLO.envio ? formatearPrecio(TARIFAS_EJEMPLO.envio) : "sin costo"})`} icono="bicycle-outline"
           seleccionada={entrega === 'SHIPPING'} onPress={() => setEntrega('SHIPPING')} />
       </View>
 

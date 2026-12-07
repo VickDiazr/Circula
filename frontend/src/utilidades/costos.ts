@@ -5,9 +5,9 @@ import { diasEntre } from './fechas';
 
 export const TARIFAS_EJEMPLO = {
   poliza: 0.1, // 10 % del alquiler
-  envio: 15000, // valor fijo del envío simulado
+  envio: 0, // valor fijo del envío: 0 mientras no se decida
   servicio: 0, // tarifa de servicio: 0 mientras no se decida
-  comision: 0.08, // solo alquileres de empresa; la ve solo el dueño
+  comision: 0.05, // solo alquileres de empresa; la ve solo el dueño
 };
 
 export function calcularMontos(pricePerDay: number, inicio: string, fin: string, metodo: MetodoEntrega): Montos {

@@ -6,7 +6,7 @@ import { calcularMontos, PLAZOS } from './reglas';
 
 export const CODIGO_VERIFICACION = '123456';
 
-// Categorías y zonas de ejemplo (pendiente: las mismas del seed del back)
+// Categorías y zonas: las mismas del seed del back (las 20 localidades de Bogotá, mismo id)
 export const categorias: Category[] = [
   { id: 1, name: 'Herramientas' },
   { id: 2, name: 'Eventos' },
@@ -15,13 +15,26 @@ export const categorias: Category[] = [
 ];
 
 export const zonas: Zone[] = [
-  { id: 1, name: 'Los Almendros', city: 'Bogotá' },
-  { id: 2, name: 'La Esperanza', city: 'Bogotá' },
-  { id: 3, name: 'San Rafael', city: 'Bogotá' },
-  { id: 4, name: 'El Mirador', city: 'Bogotá' },
-  { id: 5, name: 'Los Pinos', city: 'Bogotá' },
-  { id: 6, name: 'La Floresta', city: 'Bogotá' },
-  { id: 7, name: 'Santa Lucía', city: 'Bogotá' },
+  { id: 1, name: 'Usaquén', city: 'Bogotá' },
+  { id: 2, name: 'Chapinero', city: 'Bogotá' },
+  { id: 3, name: 'Santa Fe', city: 'Bogotá' },
+  { id: 4, name: 'San Cristóbal', city: 'Bogotá' },
+  { id: 5, name: 'Usme', city: 'Bogotá' },
+  { id: 6, name: 'Tunjuelito', city: 'Bogotá' },
+  { id: 7, name: 'Bosa', city: 'Bogotá' },
+  { id: 8, name: 'Kennedy', city: 'Bogotá' },
+  { id: 9, name: 'Fontibón', city: 'Bogotá' },
+  { id: 10, name: 'Engativá', city: 'Bogotá' },
+  { id: 11, name: 'Suba', city: 'Bogotá' },
+  { id: 12, name: 'Barrios Unidos', city: 'Bogotá' },
+  { id: 13, name: 'Teusaquillo', city: 'Bogotá' },
+  { id: 14, name: 'Los Mártires', city: 'Bogotá' },
+  { id: 15, name: 'Antonio Nariño', city: 'Bogotá' },
+  { id: 16, name: 'Puente Aranda', city: 'Bogotá' },
+  { id: 17, name: 'La Candelaria', city: 'Bogotá' },
+  { id: 18, name: 'Rafael Uribe Uribe', city: 'Bogotá' },
+  { id: 19, name: 'Ciudad Bolívar', city: 'Bogotá' },
+  { id: 20, name: 'Sumapaz', city: 'Bogotá' },
 ];
 
 // Cupos del prototipo del Hito 2 (Gratuito 1, Inicial 5, Avanzado sin límite). Precios de ejemplo: por definir.
@@ -123,21 +136,21 @@ export function publicacionesIniciales(): ListingMock[] {
   });
   return [
     p(1, 2, 'Mezcladora de concreto', 'Mezcladora eléctrica de 150 litros. Sirve para obras pequeñas y remodelaciones.',
-      150000, 1, 1, 'Carrera 17 # 39-10', ['mezcladora']),
+      150000, 1, 13, 'Carrera 17 # 39-10', ['mezcladora']),
     p(2, 2, 'Mesas y sillas para 40 personas', 'Incluye 10 mesas y 40 sillas plegables.',
-      120000, 2, 2, 'Calle 45 # 22-08', ['mesas-sillas']),
+      120000, 2, 13, 'Calle 45 # 22-08', ['mesas-sillas']),
     p(3, 4, 'Kit de luces para fotografía', 'Luz LED con softbox, trípode y control de intensidad.',
-      45000, 2, 3, 'Calle 63 # 11-40', ['kit-luces']),
+      45000, 2, 2, 'Calle 63 # 11-40', ['kit-luces']),
     p(4, 5, 'Carpa de camping para 4 personas', 'Carpa impermeable y fácil de armar. Incluye estacas y bolsa.',
-      35000, 3, 4, 'Carrera 7 # 120-15', ['carpa']),
+      35000, 3, 1, 'Carrera 7 # 120-15', ['carpa']),
     p(5, 6, 'Taladro percutor', 'Taladro inalámbrico con dos baterías, cargador y maletín.',
-      15000, 1, 5, 'Calle 57 # 9-20', ['taladro']),
+      15000, 1, 2, 'Calle 57 # 9-20', ['taladro']),
     p(6, 7, 'Coche de bebé plegable', 'Coche liviano que se pliega con una mano. Con capota y canasta.',
-      12000, 4, 6, 'Carrera 68 # 95-30', ['coche-bebe']),
+      12000, 4, 10, 'Carrera 68 # 95-30', ['coche-bebe']),
     p(7, 8, 'Bicicleta de ruta talla M', 'Bicicleta de ruta en carbono, talla M. Casco incluido.',
-      25000, 3, 7, 'Calle 140 # 12-30', ['bicicleta']),
+      25000, 3, 1, 'Calle 140 # 12-30', ['bicicleta']),
     p(8, 1, 'Proyector portátil', 'Proyector con cable HDMI y bolsa de transporte.',
-      30000, 4, 5, 'Carrera 91 # 145-20', ['proyector']),
+      30000, 4, 11, 'Carrera 91 # 145-20', ['proyector']),
   ];
 }
 

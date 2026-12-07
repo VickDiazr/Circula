@@ -71,9 +71,9 @@ describe('publicaciones', () => {
   });
 
   test('filtra por zona y solo muestra activas', async () => {
-    const { items, total } = await publicaciones.buscar({ zoneId: 5 });
+    const { items, total } = await publicaciones.buscar({ zoneId: 2 });
     expect(total).toBe(2);
-    expect(items.every((p) => p.zone.id === 5)).toBe(true);
+    expect(items.every((p) => p.zone.id === 2)).toBe(true);
   });
 
   test('no se elimina con un alquiler en curso', async () => {
