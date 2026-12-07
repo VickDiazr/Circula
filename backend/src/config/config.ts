@@ -94,7 +94,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
 
   const config: AppConfig = {
     port,
-    publicBaseUrl: text('PUBLIC_BASE_URL', `http://localhost:${port}`).replace(/\/+$/, ''),
+    publicBaseUrl: text('PUBLIC_BASE_URL', env['RENDER_EXTERNAL_URL'] || `http://localhost:${port}`).replace(/\/+$/, ''),
     databaseUrl: required('DATABASE_URL'),
     dbPoolMax: number('DB_POOL_MAX', 10, { integer: true, min: 1 }),
     jwtSecret: required('JWT_SECRET'),

@@ -3,6 +3,12 @@ import { loadConfig } from './config.js';
 const base = { DATABASE_URL: 'postgresql://x', JWT_SECRET: 's', WEBHOOK_SECRET: 'w' };
 
 describe('loadConfig', () => {
+  it('toma la URL pública de RENDER_EXTERNAL_URL y, si no existe, de localhost', () => {
+    expect(loadConfig({ ...base, PORT: '10000' }).publicBaseUrl).toBe('http://localhost:10000');
+    expect(loadConfig({ ...base, RENDER_EXTERNAL_URL: 'https://circula-api.onrender.com/' }).publicBaseUrl).toBe('https://circula-api.onrender.com');
+    expect(loadConfig({ ...base, RENDER_EXTERNAL_URL: 'https://a.onrender.com', PUBLIC_BASE_URL: 'https://api.circula.co' }).publicBaseUrl).toBe('https://api.circula.co');
+  });
+
   it('aplica los valores por defecto', () => {
     const config = loadConfig(base);
     expect(config).toMatchObject({
