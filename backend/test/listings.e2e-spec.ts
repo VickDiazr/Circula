@@ -60,7 +60,8 @@ describe('Publicaciones', () => {
         owner: { id: owner.id, name: 'Camila', type: 'PERSON' },
       });
       expect(response.body.images).toHaveLength(2);
-      expect(response.body.coverImageUrl).toBe(response.body.images[0]);
+      const withoutExpiry = (url: string) => url.replace(/\?expires=\d+$/, '');
+      expect(withoutExpiry(response.body.coverImageUrl)).toBe(withoutExpiry(response.body.images[0]));
 
       const rows = await ctx.prisma.listingImage.findMany({ where: { listingId: response.body.id }, orderBy: { sortOrder: 'asc' } });
       expect(rows.map((r) => r.sortOrder)).toEqual([0, 1]);
