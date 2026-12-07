@@ -12,6 +12,11 @@ export function esErrorApi(e: unknown): e is ErrorApi {
 
 // Mensaje para mostrar en pantalla, sea cual sea el error (si el código es nuevo, se muestra el message)
 export function mensajeDeError(e: unknown) {
-  if (esErrorApi(e)) return e.message;
+  if (esErrorApi(e)) {
+    // Si el servidor dice qué campos fallaron, se agregan sus motivos
+    const campos = (e.detalles as { fields?: Record<string, string[]> }).fields;
+    const motivos = campos ? Object.values(campos).flat() : [];
+    return motivos.length ? `${e.message} ${motivos.join(' ')}` : e.message;
+  }
   return 'No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.';
 }

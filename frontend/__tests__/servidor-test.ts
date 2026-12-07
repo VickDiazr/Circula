@@ -16,7 +16,7 @@ const nueva = (fotos: Foto[] = [foto]): DatosPublicacion => ({
 
 const registro: DatosRegistro = {
   accountType: 'PERSON', name: 'Ana', lastName: 'Gil', email: 'ana@x.co', password: 'Circula123',
-  policyVersion: '2026-12', acceptsPolicy: true, isAdult: true,
+  policyVersion: '1.0', acceptsPolicy: true, isAdult: true,
 };
 
 // Día "aaaa-mm-dd" a n días de hoy

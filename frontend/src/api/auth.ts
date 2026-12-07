@@ -6,7 +6,7 @@ import { cerrarSesion, guardarSesion, obtenerSesion } from './sesion';
 import { DatosRegistro, Profile, Sesion } from './tipos';
 
 // Versión de la política de datos que la persona acepta al registrarse
-export const VERSION_POLITICA = '2026-12';
+export const VERSION_POLITICA = '1.0'; // la vigente en el back (POLICY_VERSION)
 
 // POST /auth/register: crea la cuenta pendiente y envía el código
 export function registrar(datos: DatosRegistro) {
