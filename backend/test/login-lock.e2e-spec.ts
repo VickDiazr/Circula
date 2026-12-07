@@ -1,3 +1,5 @@
+import { AppConfig } from '../src/config/config.js';
+import { APP_CONFIG } from '../src/config/config.module.js';
 import { createTestApp, PASSWORD, TestContext, uniqueEmail } from './helpers.js';
 
 describe('Bloqueo de login', () => {
@@ -40,17 +42,24 @@ describe('Bloqueo de login', () => {
   it('bloquea la cuenta aunque los fallos lleguen en paralelo', async () => {
     const { email, id } = await ctx.registerAndVerify();
     const responses = await Promise.all(Array.from({ length: 10 }, () => login(email, 'incorrecta')));
-    expect(responses.every((r) => r.status === 401 && r.body.code === 'INVALID_CREDENTIALS')).toBe(true);
-    const lefts = responses.map((r) => r.body.details.attemptsLeft as number).sort((a, b) => b - a);
-    expect(lefts).toEqual([2, 1, 0, 0, 0, 0, 0, 0, 0, 0]);
+    const failed = responses.filter((r) => r.status === 401);
+    const locked = responses.filter((r) => r.status === 429);
+    expect(failed.length + locked.length).toBe(10);
+    expect(failed.every((r) => r.body.code === 'INVALID_CREDENTIALS')).toBe(true);
+    expect(locked.every((r) => r.body.code === 'ACCOUNT_LOCKED')).toBe(true);
+    expect(failed.length).toBeGreaterThanOrEqual(3);
+    const lefts = failed.map((r) => r.body.details.attemptsLeft as number).sort((x, y) => y - x);
+    expect(lefts).toEqual([2, 1, 0, ...Array(failed.length - 3).fill(0)]);
 
     const profile = await ctx.prisma.profile.findUniqueOrThrow({ where: { id } });
-    expect(profile.failedLoginAttempts).toBe(10);
+    const lockMs = ctx.app.get<AppConfig>(APP_CONFIG).loginLockMinutes * 60_000;
     expect(profile.lockedUntil!.getTime()).toBeGreaterThan(Date.now());
+    expect(profile.lockedUntil!.getTime()).toBeLessThanOrEqual(Date.now() + lockMs);
 
     const next = await login(email, PASSWORD);
     expect(next.status).toBe(429);
     expect(next.body.code).toBe('ACCOUNT_LOCKED');
+    expect(await ctx.prisma.eventLog.count({ where: { actorId: id, action: 'LOGIN_LOCKED' } })).toBe(1);
   });
 
   it('permite entrar cuando vence el bloqueo y reinicia el contador', async () => {

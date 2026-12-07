@@ -2,6 +2,9 @@ import { PaymentGatewayPort } from '../src/payments/payment-gateway.port.js';
 import { bearer, createListingRow, createReservationRow, createTestApp, dayFromNow, idemKey, signedWebhook, TestContext } from './helpers.js';
 
 describe('Pagos y webhook', () => {
+  const ref = (name: string) => `${name}-${idemKey()}`;
+  const refs: Record<string, string> = {};
+  const fixed = (name: string) => (refs[name] ??= ref(name));
   let ctx: TestContext;
   let gateway: PaymentGatewayPort;
 
@@ -86,7 +89,7 @@ describe('Pagos y webhook', () => {
       const { renter, reservation } = await scene();
       await pay(renter.accessToken, reservation.id, 'TIMEOUT');
       const original = gateway.getStatus.bind(gateway);
-      gateway.getStatus = async () => ({ status: 'APPROVED', gatewayRef: 'SIM-aprobado-antes' });
+      gateway.getStatus = async () => ({ status: 'APPROVED', gatewayRef: fixed('SIM-aprobado-antes') });
       try {
         const retry = await pay(renter.accessToken, reservation.id, 'FAIL');
         expect(retry.status).toBe(200);
@@ -96,7 +99,7 @@ describe('Pagos y webhook', () => {
       }
       const rows = await payments(reservation.id);
       expect(rows).toHaveLength(1);
-      expect(rows[0]).toMatchObject({ status: 'APPROVED', gatewayRef: 'SIM-aprobado-antes' });
+      expect(rows[0]).toMatchObject({ status: 'APPROVED', gatewayRef: fixed('SIM-aprobado-antes') });
     });
 
     it('reintento desde PAYMENT_PENDING con la pasarela aún sin respuesta y un FAIL devuelve la reserva a ACCEPTED con plazo', async () => {
@@ -205,16 +208,16 @@ describe('Pagos y webhook', () => {
     it('una aprobación después de un TIMEOUT deja la reserva PAID y avisa a las dos partes', async () => {
       const { owner, renter, reservation, payment } = await timedOut();
       const before = ctx.mails.length;
-      const response = await signedWebhook(ctx, event(payment.id, 'APPROVED', 'GW-123'));
+      const response = await signedWebhook(ctx, event(payment.id, 'APPROVED', fixed('GW-123')));
       expect(response.status).toBe(204);
       expect(await state(reservation.id)).toBe('PAID');
-      expect(await ctx.prisma.payment.findUniqueOrThrow({ where: { id: payment.id } })).toMatchObject({ status: 'APPROVED', gatewayRef: 'GW-123' });
+      expect(await ctx.prisma.payment.findUniqueOrThrow({ where: { id: payment.id } })).toMatchObject({ status: 'APPROVED', gatewayRef: fixed('GW-123') });
       expect(ctx.mails.slice(before).filter((m) => m.subject === 'Pago confirmado').map((m) => m.to).sort()).toEqual([owner.email, renter.email].sort());
     });
 
     it('el mismo evento dos veces no cambia nada', async () => {
       const { reservation, payment } = await timedOut();
-      const body = event(payment.id, 'APPROVED', 'GW-REPETIDO');
+      const body = event(payment.id, 'APPROVED', fixed('GW-REPETIDO'));
       expect((await signedWebhook(ctx, body)).status).toBe(204);
       const snapshot = await ctx.prisma.payment.findUniqueOrThrow({ where: { id: payment.id } });
       const mails = ctx.mails.length;
@@ -237,11 +240,11 @@ describe('Pagos y webhook', () => {
         refunds.push(ref);
       };
       try {
-        expect((await signedWebhook(ctx, event(payment.id, 'APPROVED', 'GW-DUPLICADO'))).status).toBe(204);
+        expect((await signedWebhook(ctx, event(payment.id, 'APPROVED', fixed('GW-DUPLICADO')))).status).toBe(204);
       } finally {
         gateway.refund = original;
       }
-      expect(refunds).toEqual(['GW-DUPLICADO']);
+      expect(refunds).toEqual([fixed('GW-DUPLICADO')]);
       expect((await ctx.prisma.payment.findUniqueOrThrow({ where: { id: payment.id } })).status).toBe('REFUNDED');
       expect(await state(reservation.id)).toBe('PAID');
       expect((await payments(reservation.id)).filter((p) => p.status === 'APPROVED')).toHaveLength(1);
@@ -250,7 +253,7 @@ describe('Pagos y webhook', () => {
     it('una aprobación sobre una reserva que ya no admite pago también se reembolsa', async () => {
       const { reservation, payment } = await timedOut();
       await ctx.prisma.reservation.update({ where: { id: reservation.id }, data: { status: 'CANCELLED' } });
-      expect((await signedWebhook(ctx, event(payment.id, 'APPROVED', 'GW-TARDE'))).status).toBe(204);
+      expect((await signedWebhook(ctx, event(payment.id, 'APPROVED', fixed('GW-TARDE')))).status).toBe(204);
       expect((await ctx.prisma.payment.findUniqueOrThrow({ where: { id: payment.id } })).status).toBe('REFUNDED');
       expect(await state(reservation.id)).toBe('CANCELLED');
     });
@@ -269,7 +272,7 @@ describe('Pagos y webhook', () => {
       const { renter, reservation, payment } = await timedOut();
       await pay(renter.accessToken, reservation.id, 'TIMEOUT');
       expect((await ctx.prisma.payment.findUniqueOrThrow({ where: { id: payment.id } })).status).toBe('TIMEOUT');
-      expect((await signedWebhook(ctx, event(payment.id, 'APPROVED', 'GW-LENTO'))).status).toBe(204);
+      expect((await signedWebhook(ctx, event(payment.id, 'APPROVED', fixed('GW-LENTO')))).status).toBe(204);
       expect(await state(reservation.id)).toBe('PAID');
     });
 

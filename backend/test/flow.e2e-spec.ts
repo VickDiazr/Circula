@@ -1,5 +1,5 @@
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
-import { bearer, createTestApp, dayFromNow, pngBuffer, TestContext } from './helpers.js';
+import { bearer, createTestApp, dayFromNow, idemKey, pngBuffer, TestContext } from './helpers.js';
 
 describe('Flujo completo', () => {
   let ctx: TestContext;
@@ -45,7 +45,7 @@ describe('Flujo completo', () => {
       .http()
       .post(`/api/v1/reservations/${id}/payments`)
       .set(bearer(renter.accessToken))
-      .set('Idempotency-Key', 'c8b4f0a6-6a52-4b8e-9d0f-0d6a0c3e5b11')
+      .set('Idempotency-Key', idemKey())
       .send({ simulateResult: 'APPROVE' });
     expect(paid.status).toBe(200);
     expect(paid.body.payment).toMatchObject({ status: 'APPROVED', amount: 44000 });
