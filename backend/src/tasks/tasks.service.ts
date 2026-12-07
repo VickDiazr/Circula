@@ -27,11 +27,12 @@ export class TasksService {
   }
 
   async runAll(now: Date = new Date()) {
-    const results = { expiredPending: 0, expiredAccepted: 0, completed: 0 };
+    const results = { expiredPending: 0, expiredAccepted: 0, completed: 0, expiredSubscriptions: 0 };
     for (const [name, task] of [
       ['expiredPending', () => this.expirePending(now)],
       ['expiredAccepted', () => this.expireAccepted(now)],
       ['completed', () => this.completeFinished(now)],
+      ['expiredSubscriptions', () => this.expireSubscriptions(now)],
     ] as const) {
       try {
         results[name] = await task();
@@ -87,6 +88,44 @@ export class TasksService {
       RETURNING r."id" AS "id", old."status"::text AS "from"`;
     for (const row of rows) {
       await this.audit.statusChange({ actorId: null, entity: 'reservation', entityId: row.id, from: row.from, to: ReservationStatus.COMPLETED });
+    }
+    return rows.length;
+  }
+
+  async expireSubscriptions(now: Date = new Date()): Promise<number> {
+    const free = await this.prisma.plan.findUnique({ where: { code: 'FREE' } });
+    if (!free) return 0;
+    const rows = await this.prisma.$queryRaw<{ profileId: number; fromPlanId: number }[]>`
+      UPDATE "business" AS b SET "plan_id" = ${free.id}::int, "plan_expires_at" = NULL
+      FROM "plan" AS p
+      WHERE b."plan_id" = p."id" AND p."price_monthly" > 0 AND b."plan_expires_at" IS NOT NULL AND b."plan_expires_at" < ${now}::timestamptz
+      RETURNING b."profile_id" AS "profileId", p."id" AS "fromPlanId"`;
+    for (const row of rows) {
+      let paused = 0;
+      if (free.maxActiveListings !== null) {
+        const excess = await this.prisma.listing.findMany({
+          where: { ownerId: row.profileId, status: 'ACTIVE' },
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+          skip: free.maxActiveListings,
+          select: { id: true },
+        });
+        const updated = await this.prisma.listing.updateManyAndReturn({
+          where: { id: { in: excess.map((listing) => listing.id) }, status: 'ACTIVE' },
+          data: { status: 'PAUSED' },
+          select: { id: true },
+        });
+        paused = updated.length;
+        for (const listing of updated) {
+          await this.audit.statusChange({ actorId: null, entity: 'listing', entityId: listing.id, from: 'ACTIVE', to: 'PAUSED' });
+        }
+      }
+      await this.audit.log({
+        actorId: null,
+        action: 'SUBSCRIPTION_EXPIRED',
+        entity: 'business',
+        entityId: row.profileId,
+        metadata: { fromPlanId: row.fromPlanId, toPlanId: free.id, pausedListings: paused },
+      });
     }
     return rows.length;
   }

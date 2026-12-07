@@ -5,6 +5,7 @@ import { AuthModule } from './auth/auth.module.js';
 import { ListingsModule } from './listings/listings.module.js';
 import { PaymentsModule } from './payments/payments.module.js';
 import { ReservationsModule } from './reservations/reservations.module.js';
+import { SubscriptionsModule } from './subscriptions/subscriptions.module.js';
 import { TasksModule } from './tasks/tasks.module.js';
 import { CatalogsController } from './catalogs/catalogs.controller.js';
 import { AllExceptionsFilter } from './common/all-exceptions.filter.js';
@@ -16,7 +17,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
 import { StorageModule } from './storage/storage.module.js';
 
 @Module({
-  imports: [ConfigModule, PrismaModule, AuditModule, MailModule, StorageModule.register(), AuthModule, ListingsModule, ReservationsModule, PaymentsModule, TasksModule],
+  imports: [ConfigModule, PrismaModule, AuditModule, MailModule, StorageModule.register(), AuthModule, ListingsModule, ReservationsModule, PaymentsModule, SubscriptionsModule, TasksModule],
   controllers: [CatalogsController],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
