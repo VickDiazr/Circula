@@ -1,4 +1,5 @@
-import { aIso, claveDia, diasEntre, semanasDelMes } from '@/utilidades/fechas';
+import { claveDia, desdeClave, diasEntre, semanasDelMes } from '@/utilidades/fechas';
+import { formatearFecha } from '@/utilidades/formato';
 
 describe('fechas del calendario', () => {
   test('diciembre de 2026 empieza en martes', () => {
@@ -9,8 +10,13 @@ describe('fechas del calendario', () => {
   });
 
   test('un mismo día cuenta como un día de alquiler', () => {
-    const dia = new Date(2026, 11, 10);
-    expect(diasEntre(aIso(dia), aIso(dia))).toBe(1);
-    expect(diasEntre(aIso(dia), aIso(new Date(2026, 11, 12)))).toBe(3);
+    const dia = claveDia(new Date(2026, 11, 10));
+    expect(diasEntre(dia, dia)).toBe(1);
+    expect(diasEntre(dia, claveDia(new Date(2026, 11, 12)))).toBe(3);
+  });
+
+  test('las fechas "aaaa-mm-dd" no se corren de día', () => {
+    expect(desdeClave('2026-12-10').getDate()).toBe(10);
+    expect(formatearFecha('2026-12-10')).toBe('10/12/2026');
   });
 });

@@ -1,5 +1,5 @@
 // HU 34 y 35: reportar daños o que no devolvieron el objeto. Hoja que sube sobre el seguimiento.
-// Solo quien ofrece, cuando el alquiler terminó.
+// Solo el dueño: daños después de confirmar la devolución; no devolución cuando pasó la fecha de fin.
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { mensajeDeError } from '@/api/errores';
@@ -20,17 +20,18 @@ const TIPOS: { valor: TipoReporte; texto: string; pista: string }[] = [
   { valor: 'NOT_RETURNED', texto: 'No lo devolvieron', pista: 'Cuéntanos qué acordaron y qué pasó.' },
 ];
 
-type Props = { visible: boolean; solicitud: Reservation; onCerrar: () => void };
+// tipos: los que aplican al estado del alquiler (el servidor también lo valida)
+type Props = { visible: boolean; solicitud: Reservation; tipos: TipoReporte[]; onCerrar: () => void };
 
-export default function HojaReporte({ visible, solicitud: s, onCerrar }: Props) {
-  const [tipo, setTipo] = useState<TipoReporte>('DAMAGE');
+export default function HojaReporte({ visible, solicitud: s, tipos, onCerrar }: Props) {
+  const [tipo, setTipo] = useState<TipoReporte>(tipos[0]);
   const [descripcion, setDescripcion] = useState('');
   const [fotos, setFotos] = useState<Foto[]>([]);
   const [error, setError] = useState('');
   const [errorGeneral, setErrorGeneral] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [enviado, setEnviado] = useState(false);
-  const elegido = TIPOS.find((t) => t.valor === tipo)!;
+  const elegido = TIPOS.find((t) => t.valor === (tipos.includes(tipo) ? tipo : tipos[0]))!;
 
   async function enviar() {
     const e = validar.requerido(descripcion, 'qué pasó');
@@ -39,7 +40,7 @@ export default function HojaReporte({ visible, solicitud: s, onCerrar }: Props) 
     if (e) return;
     setEnviando(true);
     try {
-      await solicitudes.reportar(s.id, tipo, descripcion.trim(), fotos);
+      await solicitudes.reportar(s.id, elegido.valor, descripcion.trim(), fotos);
       setEnviado(true);
     } catch (err) {
       setErrorGeneral(mensajeDeError(err));
@@ -60,21 +61,23 @@ export default function HojaReporte({ visible, solicitud: s, onCerrar }: Props) 
   if (enviado) {
     return (
       <Hoja visible={visible} titulo="Reporte enviado" onCerrar={cerrar}>
-        <Aviso tipo="exito" texto={`Recibimos tu reporte sobre ${s.listing.name}. Quedó registrado para revisarlo.`} />
+        <Aviso tipo="exito" texto={`Recibimos tu reporte sobre ${s.listing.title}. Quedó registrado para revisarlo.`} />
         <Boton texto="Entendido" onPress={cerrar} />
       </Hoja>
     );
   }
 
   return (
-    <Hoja visible={visible} titulo="Reportar un problema" onCerrar={cerrar}>
+    <Hoja visible={visible} titulo={tipos.length > 1 ? 'Reportar un problema' : elegido.texto} onCerrar={cerrar}>
       <Texto color="ink2">{elegido.pista}</Texto>
-      <View style={estilos.tipos} accessibilityRole="radiogroup" accessibilityLabel="Qué pasó">
-        {TIPOS.map((t) => (
-          <OpcionTarjeta key={t.valor} titulo={t.texto} icono={t.valor === 'DAMAGE' ? 'construct-outline' : 'time-outline'}
-            seleccionada={tipo === t.valor} onPress={() => setTipo(t.valor)} />
-        ))}
-      </View>
+      {tipos.length > 1 && (
+        <View style={estilos.tipos} accessibilityRole="radiogroup" accessibilityLabel="Qué pasó">
+          {TIPOS.filter((t) => tipos.includes(t.valor)).map((t) => (
+            <OpcionTarjeta key={t.valor} titulo={t.texto} icono={t.valor === 'DAMAGE' ? 'construct-outline' : 'time-outline'}
+              seleccionada={elegido.valor === t.valor} onPress={() => setTipo(t.valor)} />
+          ))}
+        </View>
+      )}
       <SelectorFotos fotos={fotos} onCambiar={setFotos} etiqueta="Fotos de evidencia (opcional)" />
       <Campo etiqueta="Qué pasó" value={descripcion} onChangeText={(t) => { setDescripcion(t); setError(''); }} error={error}
         placeholder="Escribe con claridad qué ocurrió" multiline maxLength={500} style={estilos.area} />

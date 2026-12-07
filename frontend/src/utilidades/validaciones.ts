@@ -61,8 +61,12 @@ export function cvv(valor: string) {
 }
 
 // Pago simulado: una tarjeta que termina en 0000 se rechaza; cualquier otra se aprueba
-export function resultadoTarjeta(numero: string): 'SUCCESS' | 'FAIL' {
-  return numero.replace(/\s/g, '').endsWith('0000') ? 'FAIL' : 'SUCCESS';
+// Tarjeta de prueba: termina en 0000 = rechazada, en 1111 = el banco no responde, otra = aprobada
+export function resultadoTarjeta(numero: string): 'APPROVE' | 'FAIL' | 'TIMEOUT' {
+  const n = numero.replace(/\s/g, '');
+  if (n.endsWith('0000')) return 'FAIL';
+  if (n.endsWith('1111')) return 'TIMEOUT';
+  return 'APPROVE';
 }
 
 export function textoAPrecio(valor: string) {

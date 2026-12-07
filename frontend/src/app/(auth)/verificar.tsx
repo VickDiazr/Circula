@@ -1,10 +1,11 @@
-// HU 3: Verificar identidad (confirmar el correo con el código que llega)
-import { router, useLocalSearchParams } from 'expo-router';
+// HU 3: Confirmar el correo con el código que llega. Al confirmar se entra directo, sin volver a ingresar.
+// Si el código es incorrecto se ven los intentos que quedan; si venció se puede pedir otro.
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 import * as auth from '@/api/auth';
 import { USAR_MOCK } from '@/api/config';
-import { mensajeDeError } from '@/api/errores';
+import { esErrorApi, mensajeDeError } from '@/api/errores';
 import { CODIGO_VERIFICACION } from '@/api/mock/datos';
 import Aviso from '@/componentes/base/Aviso';
 import Boton from '@/componentes/base/Boton';
@@ -21,6 +22,8 @@ export default function Verificar() {
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [errorGeneral, setErrorGeneral] = useState('');
   const [enviando, setEnviando] = useState(false);
+  const [aviso, setAviso] = useState('');
+  const [esperar, setEsperar] = useState(false); // 60 s entre reenvíos
 
   async function confirmar() {
     setErrorGeneral('');
@@ -29,12 +32,25 @@ export default function Verificar() {
     if (!validar.sinErrores(e)) return;
     setEnviando(true);
     try {
+      // Al guardar la sesión, la navegación pasa sola a la app
       await auth.verificarCorreo(correo.trim().toLowerCase(), codigo.trim());
-      router.replace({ pathname: '/ingresar', params: { correo: correo.trim().toLowerCase(), confirmado: '1' } });
+    } catch (err) {
+      const quedan = esErrorApi(err) ? (err.detalles as { attemptsLeft?: number }).attemptsLeft : undefined;
+      setErrorGeneral(mensajeDeError(err) + (quedan !== undefined ? ` Te quedan ${quedan} intentos.` : ''));
+    }
+    setEnviando(false);
+  }
+
+  async function reenviar() {
+    setErrorGeneral('');
+    try {
+      await auth.reenviarCodigo(correo.trim().toLowerCase());
+      setAviso('Te enviamos un código nuevo. Revisa tu correo.');
+      setEsperar(true);
+      setTimeout(() => setEsperar(false), 60000);
     } catch (err) {
       setErrorGeneral(mensajeDeError(err));
     }
-    setEnviando(false);
   }
 
   return (
@@ -50,8 +66,11 @@ export default function Verificar() {
       )}
       <Campo etiqueta="Código de verificación" value={codigo} onChangeText={setCodigo} error={errores.codigo}
         placeholder="000000" keyboardType="number-pad" maxLength={6} autoComplete="one-time-code" style={estilos.codigo} />
+      {aviso ? <Aviso tipo="exito" texto={aviso} /> : null}
       {errorGeneral ? <Aviso tipo="error" texto={errorGeneral} /> : null}
       <Boton texto="Verificar" onPress={confirmar} cargando={enviando} deshabilitado={codigo.length < 6} />
+      <Boton texto={esperar ? 'Puedes pedir otro en 1 minuto' : 'Enviarme otro código'} variante="texto" onPress={reenviar}
+        deshabilitado={esperar || !correo.trim()} />
       {USAR_MOCK && <Texto variante="pista" color="ink3">Datos de ejemplo: el código es {CODIGO_VERIFICACION}.</Texto>}
     </Contenedor>
   );

@@ -57,6 +57,7 @@ describe('validaciones de la cuenta', () => {
     expect(vencimiento('13/30')).not.toBe('');
     expect(cvv('123')).toBe('');
     expect(resultadoTarjeta('4000 0000 0000 0000')).toBe('FAIL');
-    expect(resultadoTarjeta('4242 4242 4242 4242')).toBe('SUCCESS');
+    expect(resultadoTarjeta('4242 4242 4242 4242')).toBe('APPROVE');
+    expect(resultadoTarjeta('4000 1111 1111 1111')).toBe('TIMEOUT');
   });
 });

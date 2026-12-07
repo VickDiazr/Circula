@@ -19,12 +19,12 @@ import { useCarga } from '@/utilidades/useCarga';
 async function cargarResumen() {
   const [mias, enviadas, suscripcion] = await Promise.all([
     publicaciones.mias(),
-    solicitudes.mias('sent'),
+    solicitudes.mias('renter'),
     planes.miSuscripcion().catch(() => null),
   ]);
   return {
     activas: mias.filter((p) => p.status === 'ACTIVE').length,
-    completados: enviadas.filter((s) => s.status === 'RETURNED').length,
+    completados: enviadas.filter((s) => s.status === 'RETURNED' || s.status === 'COMPLETED').length,
     suscripcion,
   };
 }
@@ -44,7 +44,7 @@ export default function Perfil() {
   if (!perfil) return null;
   const persona = perfil.role === 'PERSON';
   const nombre = persona ? `${perfil.name} ${perfil.lastName ?? ''}`.trim() : perfil.name;
-  const limite = datos?.suscripcion?.plan.listingLimit;
+  const limite = datos?.suscripcion?.plan.maxActiveListings;
 
   return (
     <Contenedor enPestana titulo="Perfil" volver={false}>
@@ -65,7 +65,7 @@ export default function Perfil() {
           valor={!datos ? '…' : limite ? `${datos.activas} de ${limite}` : String(datos.activas)} />
         <Dato nombre="Correo" valor={perfil.email} />
       </Tarjeta>
-      <Texto variante="pista" color="ink2">Tu correo, tu documento y tu dirección exacta no se muestran en tus publicaciones.</Texto>
+      <Texto variante="pista" color="ink2">Tu correo y tu dirección de recogida no se muestran en tus publicaciones.</Texto>
 
       <Tarjeta style={estilos.menu}>
         {!persona && <FilaMenu texto="Planes" icono="card-outline" onPress={() => router.push('/plan')} />}

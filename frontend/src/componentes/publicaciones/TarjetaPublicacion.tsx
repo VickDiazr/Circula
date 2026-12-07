@@ -1,7 +1,7 @@
 // Publicación en Explorar. En celular es una fila (foto a la izquierda);
 // en tablet, una tarjeta con la foto arriba, como las láminas del prototipo.
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Listing } from '@/api/tipos';
+import { EstadoListing, ListingCard } from '@/api/tipos';
 import Icono from '@/componentes/base/Icono';
 import Insignia from '@/componentes/base/Insignia';
 import Miniatura from '@/componentes/base/Miniatura';
@@ -10,19 +10,19 @@ import { espacio, radio } from '@/tema/tema';
 import { useTema } from '@/tema/TemaContexto';
 import { formatearPrecio } from '@/utilidades/formato';
 
-type Props = { publicacion: Listing; onPress: () => void; fila?: boolean };
+type Props = { publicacion: ListingCard; onPress: () => void; fila?: boolean };
 
-export function etiquetaPublicacion(p: Listing) {
+export function etiquetaPublicacion(p: { status: EstadoListing }) {
   return p.status === 'ACTIVE'
     ? { texto: 'Activa', tipo: 'bien' as const }
     : { texto: 'Pausada', tipo: 'cerrado' as const };
 }
 
-function Datos({ p }: { p: Listing }) {
+function Datos({ p }: { p: ListingCard }) {
   return (
     <>
       <Insignia texto="Alquiler" icono="pricetag-outline" />
-      <Texto variante="titulo-tarjeta" numberOfLines={2}>{p.name}</Texto>
+      <Texto variante="titulo-tarjeta" numberOfLines={2}>{p.title}</Texto>
       <View style={estilos.linea}>
         {p.owner && (
           <View style={estilos.dato}>
@@ -32,23 +32,23 @@ function Datos({ p }: { p: Listing }) {
         )}
         <View style={estilos.dato}>
           <Icono nombre="location-outline" color="ink2" tam={14} />
-          <Texto variante="pista" color="ink2" numberOfLines={1}>{p.generalLocation}</Texto>
+          <Texto variante="pista" color="ink2" numberOfLines={1}>{p.zone.name}</Texto>
         </View>
       </View>
-      <Texto variante="titulo-tarjeta">{formatearPrecio(p.price)} / día</Texto>
+      <Texto variante="titulo-tarjeta">{formatearPrecio(p.pricePerDay)} / día</Texto>
     </>
   );
 }
 
 export default function TarjetaPublicacion({ publicacion: p, onPress, fila }: Props) {
   const { colores } = useTema();
-  const etiqueta = `${p.name}, ${formatearPrecio(p.price)} por día, ${p.owner ? p.owner.name + ', ' : ''}${p.generalLocation}`;
+  const etiqueta = `${p.title}, ${formatearPrecio(p.pricePerDay)} por día, ${p.owner.name}, ${p.zone.name}`;
 
   if (fila) {
     return (
       <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={etiqueta}
         style={({ pressed }) => [estilos.fila, { backgroundColor: colores.surface, borderColor: colores.line, opacity: pressed ? 0.85 : 1 }]}>
-        <Miniatura foto={p.images[0]} categoria={p.category.name} tam={96} />
+        <Miniatura foto={p.coverImageUrl ?? undefined} categoria={p.category.name} tam={96} />
         <View style={estilos.info}><Datos p={p} /></View>
       </Pressable>
     );
@@ -57,7 +57,7 @@ export default function TarjetaPublicacion({ publicacion: p, onPress, fila }: Pr
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={etiqueta}
       style={({ pressed }) => [estilos.tarjeta, { opacity: pressed ? 0.85 : 1 }]}>
-      <Miniatura foto={p.images[0]} categoria={p.category.name} />
+      <Miniatura foto={p.coverImageUrl ?? undefined} categoria={p.category.name} />
       <View style={estilos.info}><Datos p={p} /></View>
     </Pressable>
   );

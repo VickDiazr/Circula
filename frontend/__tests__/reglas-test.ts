@@ -1,24 +1,32 @@
-import { calcularCostos, dentroDelLimite, diasEntre, estadoPorFechas, seCruzan } from '@/api/mock/reglas';
+import { calcularComision, calcularMontos, dentroDelLimite, diasEntre, estadoPorTiempo, seCruzan } from '@/api/mock/reglas';
 
 describe('reglas de negocio', () => {
   test('días de alquiler incluyen el primero y el último', () => {
-    expect(diasEntre('2026-12-10T12:00:00Z', '2026-12-10T12:00:00Z')).toBe(1);
-    expect(diasEntre('2026-12-10T12:00:00Z', '2026-12-12T12:00:00Z')).toBe(3);
+    expect(diasEntre('2026-12-10', '2026-12-10')).toBe(1);
+    expect(diasEntre('2026-12-10', '2026-12-12')).toBe(3);
   });
 
-  test('costos: precio por días + póliza del 10 %', () => {
-    expect(calcularCostos(25000, '2026-12-10T12:00:00Z', '2026-12-12T12:00:00Z')).toEqual({
-      dias: 3, price: 75000, policyCost: 7500, shippingCost: 0, total: 82500,
+  test('montos: alquiler + póliza (+ envío si se elige)', () => {
+    expect(calcularMontos(25000, '2026-12-10', '2026-12-12', 'PICKUP')).toEqual({
+      pricePerDay: 25000, days: 3, rentalAmount: 75000, serviceFee: 0, shippingCost: 0, policyCost: 7500, totalAmount: 82500,
     });
+    expect(calcularMontos(25000, '2026-12-10', '2026-12-12', 'SHIPPING').totalAmount).toBe(82500); // envío en 0 como en el back
   });
 
-  test('entregado y devuelto cambian solos por fechas', () => {
-    const inicio = '2026-12-10T12:00:00Z';
-    const fin = '2026-12-12T12:00:00Z';
-    expect(estadoPorFechas('PAID', inicio, fin, new Date('2026-12-09T12:00:00Z'))).toBe('PAID');
-    expect(estadoPorFechas('PAID', inicio, fin, new Date('2026-12-11T12:00:00Z'))).toBe('DELIVERED');
-    expect(estadoPorFechas('PAID', inicio, fin, new Date('2026-12-13T12:00:00Z'))).toBe('RETURNED');
-    expect(estadoPorFechas('ACCEPTED', inicio, fin, new Date('2026-12-13T12:00:00Z'))).toBe('ACCEPTED');
+  test('la comisión solo se cobra a empresas (RNF 26)', () => {
+    expect(calcularComision(100000, false)).toBe(0);
+    expect(calcularComision(100000, true)).toBeGreaterThan(0);
+  });
+
+  test('una solicitud sin respuesta vence y un alquiler se cierra 48 h después del fin', () => {
+    const r = { status: 'PENDING' as const, endDate: '2026-12-12', expiresAt: '2026-12-09T09:00:00-05:00' };
+    expect(estadoPorTiempo(r, false, new Date('2026-12-09T08:00:00-05:00'))).toBe('PENDING');
+    expect(estadoPorTiempo(r, false, new Date('2026-12-09T10:00:00-05:00'))).toBe('EXPIRED');
+    const devuelta = { status: 'RETURNED' as const, endDate: '2026-12-12', expiresAt: null };
+    expect(estadoPorTiempo(devuelta, false, new Date('2026-12-14T12:00:00-05:00'))).toBe('RETURNED');
+    expect(estadoPorTiempo(devuelta, false, new Date('2026-12-15T12:00:00-05:00'))).toBe('COMPLETED');
+    // Con un reporte abierto no se cierra sola
+    expect(estadoPorTiempo(devuelta, true, new Date('2026-12-15T12:00:00-05:00'))).toBe('RETURNED');
   });
 
   test('cruce de fechas', () => {

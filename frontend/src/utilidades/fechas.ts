@@ -1,5 +1,5 @@
-// Fechas para el calendario. Se trabaja con días locales y se envían al mediodía
-// para que el cambio de zona horaria no mueva el día.
+// Fechas para el calendario. Se trabaja con días locales; las fechas de alquiler
+// viajan como "aaaa-mm-dd" (sin hora), así la zona horaria no mueve el día.
 
 const DIA = 24 * 60 * 60 * 1000;
 
@@ -18,9 +18,10 @@ export function claveDia(f: Date) {
   return `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}-${String(f.getDate()).padStart(2, '0')}`;
 }
 
-// Fecha que se envía a la API (ISO 8601, mediodía local)
-export function aIso(f: Date) {
-  return new Date(f.getFullYear(), f.getMonth(), f.getDate(), 12).toISOString();
+// "aaaa-mm-dd" a fecha local (new Date("aaaa-mm-dd") la toma en UTC y puede correr el día)
+export function desdeClave(clave: string) {
+  const [a, m, d] = clave.slice(0, 10).split('-').map(Number);
+  return new Date(a, m - 1, d);
 }
 
 // Días de alquiler contando el primero y el último
@@ -38,4 +39,9 @@ export function semanasDelMes(anio: number, mes: number) {
   const semanas: (Date | null)[][] = [];
   for (let i = 0; i < celdas.length; i += 7) semanas.push(celdas.slice(i, i + 7));
   return semanas;
+}
+
+// ¿Ya terminó ese día ("aaaa-mm-dd", hora de Colombia)?
+export function yaPaso(dia: string, ahora = new Date()) {
+  return ahora.getTime() > new Date(dia + 'T23:59:59-05:00').getTime();
 }

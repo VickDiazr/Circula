@@ -17,13 +17,13 @@ import { espacio } from '@/tema/tema';
 import * as validar from '@/utilidades/validaciones';
 
 const POLITICA =
-  'Usamos tus datos (nombre, correo, documento y ubicación aproximada) para crear tu cuenta, mostrar tus ' +
+  'Usamos tus datos (nombre, correo y la zona de tus publicaciones) para crear tu cuenta, mostrar tus ' +
   'publicaciones y gestionar solicitudes y pagos. Solo los compartimos con la otra parte del alquiler. Puedes ' +
   'consultarlos, corregirlos o pedir que los borremos desde tu perfil (Ley 1581 de 2012).';
 
 export default function Registro() {
   const [rol, setRol] = useState<Rol>('PERSON');
-  const [datos, setDatos] = useState({ nombre: '', apellido: '', documento: '', correo: '', contrasena: '' });
+  const [datos, setDatos] = useState({ nombre: '', apellido: '', correo: '', contrasena: '' });
   const [mayorDeEdad, setMayorDeEdad] = useState(false);
   const [terminos, setTerminos] = useState(false);
   const [politica, setPolitica] = useState(false);
@@ -41,7 +41,6 @@ export default function Registro() {
     const e = {
       nombre: validar.requerido(datos.nombre, persona ? 'tu nombre' : 'el nombre del negocio'),
       apellido: persona ? validar.requerido(datos.apellido, 'tu apellido') : '',
-      documento: persona ? validar.cedula(datos.documento) : validar.nit(datos.documento),
       correo: validar.correo(datos.correo),
       contrasena: validar.contrasena(datos.contrasena),
       mayorDeEdad: mayorDeEdad ? '' : 'Debes ser mayor de 18 años.',
@@ -58,13 +57,14 @@ export default function Registro() {
     setEnviando(true);
     try {
       await auth.registrar({
+        accountType: rol,
         name: datos.nombre.trim(),
+        lastName: persona ? datos.apellido.trim() : undefined,
         email: datos.correo.trim().toLowerCase(),
         password: datos.contrasena,
-        role: rol,
-        ...(persona
-          ? { lastName: datos.apellido.trim(), personalId: datos.documento.trim() }
-          : { nit: datos.documento.trim() }),
+        policyVersion: auth.VERSION_POLITICA,
+        acceptsPolicy: terminos && politica,
+        isAdult: mayorDeEdad,
       });
       router.replace({ pathname: '/verificar', params: { correo: datos.correo.trim().toLowerCase() } });
     } catch (e) {
@@ -98,9 +98,6 @@ export default function Registro() {
         <Campo etiqueta="Apellido" value={datos.apellido} onChangeText={cambiar('apellido')} error={errores.apellido}
           placeholder="Ej. Ríos" autoComplete="family-name" />
       )}
-      <Campo etiqueta={persona ? 'Número de cédula' : 'NIT'} value={datos.documento} onChangeText={cambiar('documento')}
-        error={errores.documento} keyboardType={persona ? 'number-pad' : 'numbers-and-punctuation'}
-        placeholder={persona ? 'Solo números, sin puntos' : 'Ej. 900123456-7'} />
       <Campo etiqueta="Correo electrónico" value={datos.correo} onChangeText={cambiar('correo')} error={errores.correo}
         placeholder="nombre@correo.com" keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
       <Campo etiqueta="Contraseña" value={datos.contrasena} onChangeText={cambiar('contrasena')} error={errores.contrasena}

@@ -1,11 +1,11 @@
 // HU 11: Pagar un alquiler aceptado. El pago es simulado:
-// con tarjeta de prueba, una que termina en 0000 se rechaza y cualquier otra se aprueba.
+// con tarjeta de prueba, una que termina en 0000 se rechaza, en 1111 el banco no responde y cualquier otra se aprueba.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { esErrorApi, mensajeDeError } from '@/api/errores';
 import * as solicitudes from '@/api/solicitudes';
-import { Reservation } from '@/api/tipos';
+import { Pago as DatosPago, Reservation } from '@/api/tipos';
 import Aviso from '@/componentes/base/Aviso';
 import Boton from '@/componentes/base/Boton';
 import Campo from '@/componentes/base/Campo';
@@ -18,7 +18,6 @@ import Texto from '@/componentes/base/Texto';
 import Contenedor from '@/componentes/estructura/Contenedor';
 import { espacio } from '@/tema/tema';
 import { useTema } from '@/tema/TemaContexto';
-import { diasEntre } from '@/utilidades/fechas';
 import { formatearFecha, formatearPrecio } from '@/utilidades/formato';
 import { useCarga } from '@/utilidades/useCarga';
 import * as validar from '@/utilidades/validaciones';
@@ -49,11 +48,7 @@ function formatoVence(t: string) {
 export default function Pago() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colores } = useTema();
-  // No hay ruta para ver una sola solicitud: se busca entre las enviadas
-  const pedir = useCallback(async () => {
-    const enviadas = await solicitudes.mias('sent');
-    return enviadas.find((s) => s.id === Number(id)) ?? null;
-  }, [id]);
+  const pedir = useCallback(() => solicitudes.ver(Number(id)), [id]);
   const { datos: s, cargando, error, recargar } = useCarga(pedir);
   const [metodo, setMetodo] = useState<Metodo>('tarjeta');
   const [tarjeta, setTarjeta] = useState({ numero: '', nombre: '', vence: '', cvv: '' });
@@ -61,7 +56,7 @@ export default function Pago() {
   const [pagando, setPagando] = useState(false);
   const [errorPago, setErrorPago] = useState('');
   const [rechazado, setRechazado] = useState('');
-  const [pagada, setPagada] = useState<Reservation | null>(null);
+  const [pagada, setPagada] = useState<{ payment: DatosPago; reservation: Reservation } | null>(null);
 
   const cambiar = (campo: keyof typeof tarjeta, formato?: (t: string) => string) => (valor: string) => {
     setTarjeta({ ...tarjeta, [campo]: formato ? formato(valor) : valor });
@@ -83,7 +78,7 @@ export default function Pago() {
     }
     setPagando(true);
     // La transferencia simulada siempre se aprueba
-    const resultado = metodo === 'tarjeta' ? validar.resultadoTarjeta(tarjeta.numero) : 'SUCCESS';
+    const resultado = metodo === 'tarjeta' ? validar.resultadoTarjeta(tarjeta.numero) : 'APPROVE';
     try {
       setPagada(await solicitudes.pagar(s.id, resultado));
     } catch (err) {
@@ -102,14 +97,30 @@ export default function Pago() {
     );
   }
 
+  // La pasarela no respondió a tiempo: la reserva queda en PAYMENT_PENDING y no se cobra dos veces al reintentar
+  if (pagada && pagada.payment.status === 'PENDING') {
+    return (
+      <Resultado titulo="Pago en proceso"
+        mensaje="El banco no respondió a tiempo. Las fechas siguen apartadas y no se cobra dos veces: revisa el seguimiento en unos minutos o intenta de nuevo."
+        acciones={
+          <>
+            <Boton texto="Intentar de nuevo" onPress={() => { setPagada(null); recargar(); }} />
+            <Boton texto="Ver seguimiento" variante="texto" onPress={() => router.dismissTo('/solicitudes')} />
+          </>
+        } />
+    );
+  }
+
   if (pagada) {
+    const r = pagada.reservation;
     return (
       <Resultado titulo="Pago aprobado"
-        mensaje={`Pagaste ${formatearPrecio(pagada.total)} por ${pagada.listing.name}. Las fechas quedaron reservadas.`}
+        mensaje={`Pagaste ${formatearPrecio(pagada.payment.amount)} por ${r.listing.title}. Las fechas quedaron reservadas.`}
         acciones={<Boton texto="Ver seguimiento" onPress={() => router.dismissTo('/solicitudes')} />}>
         <Tarjeta>
-          <Linea nombre="Referencia" valor={pagada.paymentRef ?? '-'} />
-          <Linea nombre="Fechas" valor={`${formatearFecha(pagada.startDate)} al ${formatearFecha(pagada.endDate)}`} />
+          <Linea nombre="Referencia" valor={'#' + pagada.payment.id} />
+          <Linea nombre="Fechas" valor={`${formatearFecha(r.startDate)} al ${formatearFecha(r.endDate)}`} />
+          {!!r.pickupAddress && <Linea nombre="Dirección para recoger" valor={r.pickupAddress} />}
         </Tarjeta>
       </Resultado>
     );
@@ -127,12 +138,12 @@ export default function Pago() {
     );
   }
 
-  const dias = diasEntre(s.startDate, s.endDate);
-  const yaNoSePaga = s.status !== 'ACCEPTED';
+  const m = s.amounts;
+  const yaNoSePaga = s.status !== 'ACCEPTED' && s.status !== 'PAYMENT_PENDING';
   const pie = yaNoSePaga ? null : (
     <>
       {errorPago ? <Aviso tipo="error" texto={errorPago} /> : null}
-      <Boton texto={`Pagar ${formatearPrecio(s.total)}`} onPress={pagar} cargando={pagando} />
+      <Boton texto={`Pagar ${formatearPrecio(m.totalAmount)}`} onPress={pagar} cargando={pagando} />
     </>
   );
 
@@ -140,21 +151,22 @@ export default function Pago() {
     <Contenedor titulo="Pago" pie={pie}>
       <Tarjeta>
         <View style={estilos.objeto}>
-          <Miniatura foto={s.listing.images[0]} tam={64} />
+          <Miniatura foto={s.listing.coverImageUrl ?? undefined} tam={64} />
           <View style={estilos.flex}>
-            <Texto variante="titulo-tarjeta">{s.listing.name}</Texto>
+            <Texto variante="titulo-tarjeta">{s.listing.title}</Texto>
             <Texto variante="pista" color="ink2">{formatearFecha(s.startDate)} al {formatearFecha(s.endDate)}</Texto>
           </View>
         </View>
         <View style={[estilos.separador, { backgroundColor: colores.line }]} />
-        <Linea nombre="Alquiler" detalle={`${dias === 1 ? '1 día' : `${dias} días`} × ${formatearPrecio(s.price / dias)}`}
-          valor={formatearPrecio(s.price)} />
-        <Linea nombre="Póliza obligatoria" detalle="Sin depósito" valor={formatearPrecio(s.policyCost)} />
-        {s.shippingCost > 0 && <Linea nombre="Envío" valor={formatearPrecio(s.shippingCost)} />}
+        <Linea nombre="Alquiler" detalle={`${m.days === 1 ? '1 día' : `${m.days} días`} × ${formatearPrecio(m.pricePerDay)}`}
+          valor={formatearPrecio(m.rentalAmount)} />
+        <Linea nombre="Póliza obligatoria" detalle="Sin depósito" valor={formatearPrecio(m.policyCost)} />
+        {m.shippingCost > 0 && <Linea nombre="Envío" valor={formatearPrecio(m.shippingCost)} />}
+        {m.serviceFee > 0 && <Linea nombre="Tarifa de servicio" valor={formatearPrecio(m.serviceFee)} />}
         <View style={[estilos.punteado, { borderColor: colores.edge }]} />
         <View style={estilos.linea}>
           <Texto variante="titulo-2">Total a pagar</Texto>
-          <Texto variante="precio">{formatearPrecio(s.total)}</Texto>
+          <Texto variante="precio">{formatearPrecio(m.totalAmount)}</Texto>
         </View>
       </Tarjeta>
 
@@ -186,7 +198,7 @@ export default function Pago() {
                     error={errores.cvv} keyboardType="number-pad" placeholder="123" maxLength={4} secureTextEntry />
                 </View>
               </View>
-              <Aviso tipo="info" texto="Pago de prueba: no se cobra nada. Una tarjeta que termina en 0000 se rechaza; cualquier otra se aprueba." />
+              <Aviso tipo="info" texto="Pago de prueba: no se cobra nada. Una tarjeta que termina en 0000 se rechaza, una en 1111 simula que el banco no responde y cualquier otra se aprueba." />
             </>
           ) : (
             <Aviso tipo="info" texto="Transferencia de prueba: no se cobra nada y el pago se aprueba al confirmar." />

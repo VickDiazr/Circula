@@ -14,8 +14,8 @@ import { useCarga } from '@/utilidades/useCarga';
 async function contarDe(persona: boolean) {
   try {
     const [enviadas, recibidas] = await Promise.all([
-      persona ? solicitudes.mias('sent') : Promise.resolve([]),
-      solicitudes.mias('received'),
+      persona ? solicitudes.mias('renter') : Promise.resolve([]),
+      solicitudes.mias('owner'),
     ]);
     return contarPendientes(enviadas, recibidas);
   } catch {

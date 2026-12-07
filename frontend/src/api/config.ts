@@ -1,8 +1,9 @@
-// Interruptor: true usa los datos de ejemplo en memoria; false llama al backend real
-export const USAR_MOCK = true;
+// Interruptor: con datos de ejemplo en memoria (por defecto) o con el backend real.
+// Para el real, en .env: EXPO_PUBLIC_USAR_MOCK=false y EXPO_PUBLIC_API_URL=https://.../api/v1
+export const USAR_MOCK = process.env.EXPO_PUBLIC_USAR_MOCK !== 'false';
 
-// Dirección del backend (se define en .env con EXPO_PUBLIC_API_URL)
-export const URL_API = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080';
+// Dirección del backend, incluye /api/v1
+export const URL_API = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080/api/v1';
 
 // Reglas que también aplica el servidor
 export const MAX_FOTOS = 8;

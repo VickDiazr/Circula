@@ -22,7 +22,7 @@ import { enHistorial } from '@/utilidades/estadosSolicitud';
 import { useCarga } from '@/utilidades/useCarga';
 
 async function cargarTodo() {
-  const [recibidas, suscripcion, lista] = await Promise.all([solicitudes.mias('received'), planes.miSuscripcion(), planes.ver()]);
+  const [recibidas, suscripcion, lista] = await Promise.all([solicitudes.mias('owner'), planes.miSuscripcion(), planes.ver()]);
   return { recibidas, suscripcion, lista };
 }
 
@@ -39,9 +39,9 @@ export default function Panel() {
     const { recibidas, suscripcion, lista } = datos;
     const porResponder = recibidas.filter((s) => s.status === 'PENDING').length;
     const enCurso = recibidas.filter((s) => s.status !== 'PENDING' && !enHistorial(s.status));
-    const limite = suscripcion.plan.listingLimit;
+    const limite = suscripcion.plan.maxActiveListings;
     // Siguiente plan con más publicaciones, para invitar a mejorar
-    const mejor = lista.find((p) => p.listingLimit === null || (limite !== null && p.listingLimit > limite));
+    const mejor = lista.find((p) => p.maxActiveListings === null || (limite !== null && p.maxActiveListings > limite));
 
     contenido = (
       <>
@@ -75,10 +75,10 @@ export default function Panel() {
           <View style={[estilos.titulo, grande && estilos.envolver]}>
             <Texto variante="titulo-2" style={estilos.flex}>Publicaciones activas</Texto>
             <Texto variante="titulo-3">
-              {limite === null ? `${suscripcion.listingsUsed} activas` : `${suscripcion.listingsUsed} de ${limite} activas`}
+              {limite === null ? `${suscripcion.activeListings} activas` : `${suscripcion.activeListings} de ${limite} activas`}
             </Texto>
           </View>
-          <BarraUso usadas={suscripcion.listingsUsed} limite={limite} />
+          <BarraUso usadas={suscripcion.activeListings} limite={limite} />
           <Boton texto="Nueva publicación" variante="secundario" onPress={() => router.push('/publicacion/nueva')} />
         </Tarjeta>
 
@@ -89,7 +89,7 @@ export default function Panel() {
               <Texto variante="titulo-3">Publica más con el plan {mejor.name}</Texto>
             </View>
             <Texto>
-              {mejor.listingLimit === null ? 'Publicaciones activas sin límite.' : `Hasta ${mejor.listingLimit} publicaciones activas.`}
+              {mejor.maxActiveListings === null ? 'Publicaciones activas sin límite.' : `Hasta ${mejor.maxActiveListings} publicaciones activas.`}
             </Texto>
             <Boton texto="Ver planes" onPress={() => router.push('/plan')} />
           </Tarjeta>

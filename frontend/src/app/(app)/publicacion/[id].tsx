@@ -37,7 +37,7 @@ export default function DetallePublicacion() {
     );
   }
 
-  const propia = p.ownerId === perfil?.id;
+  const propia = p.owner.id === perfil?.id;
   const estado = etiquetaPublicacion(p);
   // Solo una persona puede solicitar, y no su propia publicación
   const puedeSolicitar = perfil?.role === 'PERSON' && !propia && p.status === 'ACTIVE';
@@ -54,7 +54,7 @@ export default function DetallePublicacion() {
       {/* En tablet: fotos a la izquierda e información a la derecha */}
       <View style={[estilos.columna, esTablet && estilos.columnas]}>
         <View style={[estilos.columna, esTablet && estilos.flex]}>
-          <GaleriaFotos fotos={p.images} nombre={p.name} categoria={p.category.name} />
+          <GaleriaFotos fotos={p.images} nombre={p.title} categoria={p.category.name} />
         </View>
 
         <View style={[estilos.columna, esTablet && estilos.flex]}>
@@ -64,9 +64,9 @@ export default function DetallePublicacion() {
               <Texto variante="etiqueta" color="ink2">{p.category.name}</Texto>
               {propia && <EtiquetaEstado texto={estado.texto} tipo={estado.tipo} />}
             </View>
-            <Texto variante="titulo-1" accessibilityRole="header">{p.name}</Texto>
+            <Texto variante="titulo-1" accessibilityRole="header">{p.title}</Texto>
             <Texto variante="precio">
-              {formatearPrecio(p.price)} <Texto color="ink2">por día</Texto>
+              {formatearPrecio(p.pricePerDay)} <Texto color="ink2">por día</Texto>
             </Texto>
           </View>
 
@@ -78,9 +78,9 @@ export default function DetallePublicacion() {
           <Texto>{p.description}</Texto>
 
           <Tarjeta style={estilos.fila}>
-            <Avatar nombre={propia ? perfil?.name ?? '' : p.owner?.name ?? '?'} />
+            <Avatar nombre={propia ? perfil?.name ?? '' : p.owner.name ?? '?'} />
             <View style={estilos.flex}>
-              <Texto variante="titulo-3">{propia ? 'Tú' : p.owner?.name}</Texto>
+              <Texto variante="titulo-3">{propia ? 'Tú' : p.owner.name}</Texto>
               <Texto variante="pista" color="ink2">{propia ? 'Esta es tu publicación' : 'Ofrece este alquiler'}</Texto>
             </View>
           </Tarjeta>
@@ -88,10 +88,10 @@ export default function DetallePublicacion() {
           <Texto variante="titulo-2">Ubicación aproximada</Texto>
           <View style={estilos.ubicacion}>
             <Icono nombre="location-outline" color="ink2" tam={18} />
-            <Texto color="ink2">{p.generalLocation}</Texto>
+            <Texto color="ink2">{p.zone.name}</Texto>
           </View>
           <Texto variante="pista" color="ink3">
-            {p.preciseLocation ? `Dirección: ${p.preciseLocation}` : 'La dirección exacta se muestra cuando aceptan tu solicitud.'}
+            {p.pickupAddress ? `Dirección de recogida: ${p.pickupAddress}` : 'La dirección exacta se muestra cuando pagues el alquiler.'}
           </Texto>
         </View>
       </View>

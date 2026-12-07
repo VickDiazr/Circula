@@ -15,31 +15,27 @@ import TarjetaPublicacion from '@/componentes/publicaciones/TarjetaPublicacion';
 import { useSesion } from '@/sesion/SesionContexto';
 import { espacio } from '@/tema/tema';
 import { useCarga } from '@/utilidades/useCarga';
-
-const opcionesCategoria = [
-  { valor: 0, texto: 'Todas las categorías' },
-  ...publicaciones.categorias.map((c) => ({ valor: c.id, texto: c.name })),
-];
+import { useCatalogos } from '@/utilidades/useCatalogos';
 
 export default function Explorar() {
   const { perfil } = useSesion();
   const { esTablet } = useTamano();
   const [texto, setTexto] = useState('');
-  const [lugar, setLugar] = useState('');
-  // Filtros que ya se aplicaron (el texto y la zona cuentan al buscar)
+  const { categorias, zonas } = useCatalogos();
+  // Filtros que ya se aplicaron (el texto cuenta al buscar)
   const [filtros, setFiltros] = useState<FiltrosBusqueda>({});
   const pedir = useCallback(() => publicaciones.buscar(filtros), [filtros]);
   const { datos, cargando, error, recargar } = useCarga(pedir);
 
   if (perfil?.role === 'BUSINESS') return <Redirect href="/panel" />;
 
-  const buscar = (q = texto, zona = lugar) =>
-    setFiltros({ ...filtros, q: q.trim() || undefined, location: zona.trim() || undefined });
-  const hayFiltros = !!(filtros.q || filtros.location || filtros.categoryId);
+  const buscar = (q = texto) => setFiltros({ ...filtros, q: q.trim() || undefined });
+  const hayFiltros = !!(filtros.q || filtros.zoneId || filtros.categoryId);
+  const opcionesCategoria = [{ valor: 0, texto: 'Todas las categorías' }, ...categorias.map((c) => ({ valor: c.id, texto: c.name }))];
+  const opcionesZona = [{ valor: 0, texto: 'Todas las zonas' }, ...zonas.map((z) => ({ valor: z.id, texto: z.name }))];
 
   function limpiar() {
     setTexto('');
-    setLugar('');
     setFiltros({});
   }
 
@@ -47,7 +43,7 @@ export default function Explorar() {
   const encabezado = (
     <View style={estilos.encabezado}>
       <Buscador etiqueta="Buscar objetos" placeholder="Busca taladro, carpa, luces…" value={texto} onChangeText={setTexto}
-        onSubmitEditing={() => buscar()} onBorrar={() => { setTexto(''); buscar('', lugar); }} />
+        onSubmitEditing={() => buscar()} onBorrar={() => { setTexto(''); buscar(''); }} />
       <View style={[estilos.filtros, esTablet && estilos.filtrosTablet]}>
         <Texto variante="titulo-2" accessibilityLiveRegion="polite" style={esTablet && estilos.flex}>
           {cargando && !datos ? 'Buscando…' : total === 1 ? '1 resultado' : `${total} resultados`}
@@ -55,9 +51,8 @@ export default function Explorar() {
         <View style={estilos.selectores}>
           <Selector etiqueta="Categoría" opciones={opcionesCategoria} valor={filtros.categoryId ?? 0}
             onCambiar={(id) => setFiltros({ ...filtros, categoryId: id || undefined })} />
-          <Buscador etiqueta="Zona o barrio" icono="location-outline" pequeno placeholder="¿Dónde?" value={lugar}
-            onChangeText={setLugar} onSubmitEditing={() => buscar()} onBorrar={() => { setLugar(''); buscar(texto, ''); }}
-            style={estilos.zona} />
+          <Selector etiqueta="Zona" opciones={opcionesZona} valor={filtros.zoneId ?? 0}
+            onCambiar={(id) => setFiltros({ ...filtros, zoneId: id || undefined })} />
         </View>
       </View>
     </View>
@@ -96,5 +91,4 @@ const estilos = StyleSheet.create({
   filtrosTablet: { flexDirection: 'row', alignItems: 'center' },
   flex: { flex: 1 },
   selectores: { flexDirection: 'row', flexWrap: 'wrap', gap: espacio[2], alignItems: 'center' },
-  zona: { flex: 1, minWidth: 130, maxWidth: 260 },
 });
