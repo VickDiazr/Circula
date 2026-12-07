@@ -9,6 +9,7 @@ type Opciones = {
   cuerpo?: object;
   formulario?: FormData;
   consulta?: Record<string, string | number | undefined>;
+  encabezados?: Record<string, string>;
 };
 
 function armarUrl(ruta: string, consulta?: Opciones['consulta']) {
@@ -20,7 +21,7 @@ function armarUrl(ruta: string, consulta?: Opciones['consulta']) {
 
 async function enviar(metodo: string, ruta: string, op: Opciones) {
   const token = obtenerSesion()?.accessToken;
-  const encabezados: Record<string, string> = {};
+  const encabezados: Record<string, string> = { ...op.encabezados };
   if (token) encabezados.Authorization = 'Bearer ' + token;
   if (op.cuerpo) encabezados['Content-Type'] = 'application/json';
 
@@ -42,7 +43,7 @@ async function renovarToken() {
   });
   if (!res.ok) return false;
   const datos = await res.json();
-  actualizarToken(datos.accessToken);
+  actualizarToken(datos.accessToken, datos.refreshToken);
   return true;
 }
 
@@ -58,11 +59,19 @@ export async function pedir<T>(metodo: string, ruta: string, op: Opciones = {}):
   const datos = await res.json().catch(() => null);
 
   if (!res.ok) {
-    if (res.status === 401) cerrarSesion();
-    const error = datos?.error;
-    throw crearError(res.status, error?.code ?? 'ERROR', error?.message ?? 'Algo salió mal. Intenta de nuevo.');
+    // 401 del login es contraseña mala, no sesión vencida
+    if (res.status === 401 && ruta !== '/auth/login') cerrarSesion();
+    throw crearError(res.status, datos?.code ?? 'ERROR', datos?.message ?? 'Algo salió mal. Intenta de nuevo.', datos?.details);
   }
   return datos as T;
+}
+
+// Clave única por intento de pago (UUID v4), para que el servidor no cobre dos veces
+export function nuevaClavePago() {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = Math.floor(Math.random() * 16);
+    return (c === 'x' ? r : (r % 4) + 8).toString(16);
+  });
 }
 
 // Arma el multipart con los campos de texto y las fotos en "images"

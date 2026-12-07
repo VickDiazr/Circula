@@ -6,7 +6,7 @@ import { esErrorApi, mensajeDeError } from '@/api/errores';
 import * as planes from '@/api/planes';
 import * as publicaciones from '@/api/publicaciones';
 import * as solicitudes from '@/api/solicitudes';
-import { Listing } from '@/api/tipos';
+import { MiListing } from '@/api/tipos';
 import Aviso from '@/componentes/base/Aviso';
 import BarraUso from '@/componentes/base/BarraUso';
 import Boton from '@/componentes/base/Boton';
@@ -29,13 +29,13 @@ import { useTema } from '@/tema/TemaContexto';
 import { formatearPrecio } from '@/utilidades/formato';
 import { useCarga } from '@/utilidades/useCarga';
 
-type Accion = { tipo: 'pausar' | 'eliminar'; publicacion: Listing };
+type Accion = { tipo: 'pausar' | 'eliminar'; publicacion: MiListing };
 
 // Publicaciones propias, solicitudes recibidas (para contar las por responder) y, si es empresa, su plan
 async function cargarTodo() {
   const [lista, recibidas, suscripcion] = await Promise.all([
     publicaciones.mias(),
-    solicitudes.mias('received'),
+    solicitudes.mias('owner'),
     planes.miSuscripcion().catch(() => null), // las personas no tienen plan
   ]);
   return { lista, recibidas, suscripcion };
@@ -51,7 +51,7 @@ export default function MisPublicaciones() {
   const [limiteLleno, setLimiteLleno] = useState(false);
   const esEmpresa = perfil?.role === 'BUSINESS';
 
-  async function ejecutar(p: Listing, hacer: () => Promise<unknown>, exito: string) {
+  async function ejecutar(p: MiListing, hacer: () => Promise<unknown>, exito: string) {
     setTrabajando(p.id);
     try {
       await hacer();
@@ -68,8 +68,8 @@ export default function MisPublicaciones() {
   function confirmar() {
     if (!accion) return;
     const p = accion.publicacion;
-    if (accion.tipo === 'pausar') ejecutar(p, () => publicaciones.pausar(p.id), `"${p.name}" quedó pausada.`);
-    else ejecutar(p, () => publicaciones.eliminar(p.id), `"${p.name}" se eliminó.`);
+    if (accion.tipo === 'pausar') ejecutar(p, () => publicaciones.pausar(p.id), `"${p.title}" quedó pausada.`);
+    else ejecutar(p, () => publicaciones.eliminar(p.id), `"${p.title}" se eliminó.`);
   }
 
   if (cargando && !datos) return <EstadoPantalla tipo="cargando" mensaje="Cargando tus publicaciones…" />;
@@ -77,10 +77,10 @@ export default function MisPublicaciones() {
 
   const lista = datos?.lista ?? [];
   const sus = datos?.suscripcion;
-  const limite = sus ? sus.plan.listingLimit : 1;
+  const limite = sus ? sus.plan.maxActiveListings : 1;
   const activas = lista.filter((p) => p.status === 'ACTIVE').length;
   const lleno = limite !== null && activas >= limite;
-  const porResponder = (id: number) => (datos?.recibidas ?? []).filter((s) => s.listingId === id && s.status === 'PENDING').length;
+  const porResponder = (id: number) => (datos?.recibidas ?? []).filter((s) => s.listing.id === id && s.status === 'PENDING').length;
 
   function nueva() {
     if (lleno) setLimiteLleno(true);
@@ -130,10 +130,10 @@ export default function MisPublicaciones() {
           return (
             <Tarjeta style={estilos.tarjeta}>
               <Pressable onPress={() => router.push(`/publicacion/${p.id}`)} accessibilityRole="button"
-                accessibilityLabel={`${p.name}, ${estado.texto}, ${formatearPrecio(p.price)} por día`} style={estilos.fila}>
-                <Miniatura foto={p.images[0]} categoria={p.category.name} tam={64} />
+                accessibilityLabel={`${p.title}, ${estado.texto}, ${formatearPrecio(p.pricePerDay)} por día`} style={estilos.fila}>
+                <Miniatura foto={p.coverImageUrl ?? undefined} tam={64} />
                 <View style={estilos.flex}>
-                  <Texto variante="titulo-tarjeta" numberOfLines={2}>{p.name}</Texto>
+                  <Texto variante="titulo-tarjeta" numberOfLines={2}>{p.title}</Texto>
                   <View style={estilos.insignias}>
                     <Insignia texto="Alquiler" />
                     <EtiquetaEstado texto={estado.texto} tipo={estado.tipo} />
@@ -141,17 +141,17 @@ export default function MisPublicaciones() {
                 </View>
               </Pressable>
               <Texto variante="pista" color="ink2">
-                Alquiler de {formatearPrecio(p.price)} por día. {n === 0 ? 'Sin solicitudes por responder.' : n === 1 ? '1 solicitud por responder.' : `${n} solicitudes por responder.`}
+                Alquiler de {formatearPrecio(p.pricePerDay)} por día. {n === 0 ? 'Sin solicitudes por responder.' : n === 1 ? '1 solicitud por responder.' : `${n} solicitudes por responder.`}
               </Texto>
               <View style={estilos.acciones}>
                 {p.status === 'ACTIVE' ? (
-                  <BotonTexto texto="Pausar" icono="pause" accessibilityLabel={`Pausar ${p.name}`}
+                  <BotonTexto texto="Pausar" icono="pause" accessibilityLabel={`Pausar ${p.title}`}
                     onPress={() => setAccion({ tipo: 'pausar', publicacion: p })} />
                 ) : (
-                  <BotonTexto texto="Activar" icono="play-outline" accessibilityLabel={`Activar ${p.name}`} deshabilitado={trabajando === p.id}
-                    onPress={() => ejecutar(p, () => publicaciones.activar(p.id), `"${p.name}" está activa otra vez.`)} />
+                  <BotonTexto texto="Activar" icono="play-outline" accessibilityLabel={`Activar ${p.title}`} deshabilitado={trabajando === p.id}
+                    onPress={() => ejecutar(p, () => publicaciones.activar(p.id), `"${p.title}" está activa otra vez.`)} />
                 )}
-                <BotonTexto texto="Eliminar" icono="trash-outline" peligro accessibilityLabel={`Eliminar ${p.name}`}
+                <BotonTexto texto="Eliminar" icono="trash-outline" peligro accessibilityLabel={`Eliminar ${p.title}`}
                   onPress={() => setAccion({ tipo: 'eliminar', publicacion: p })} />
               </View>
             </Tarjeta>

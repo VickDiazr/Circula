@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { esErrorApi, mensajeDeError } from '@/api/errores';
 import * as publicaciones from '@/api/publicaciones';
-import { Foto, Listing } from '@/api/tipos';
+import { Foto, ListingDetail } from '@/api/tipos';
 import Aviso from '@/componentes/base/Aviso';
 import Boton from '@/componentes/base/Boton';
 import Campo from '@/componentes/base/Campo';
@@ -14,18 +14,19 @@ import Texto from '@/componentes/base/Texto';
 import Contenedor from '@/componentes/estructura/Contenedor';
 import SelectorFotos from '@/fotos/SelectorFotos';
 import { espacio } from '@/tema/tema';
+import { useCatalogos } from '@/utilidades/useCatalogos';
 import * as validar from '@/utilidades/validaciones';
 
-const opcionesCategoria = publicaciones.categorias.map((c) => ({ valor: c.id, texto: c.name }));
-
 export default function NuevaPublicacion() {
-  const [datos, setDatos] = useState({ nombre: '', descripcion: '', precio: '', zona: '', direccion: '' });
+  const { categorias, zonas } = useCatalogos();
+  const [datos, setDatos] = useState({ nombre: '', descripcion: '', precio: '', direccion: '' });
   const [categoria, setCategoria] = useState<number | null>(null);
+  const [zona, setZona] = useState<number | null>(null);
   const [fotos, setFotos] = useState<Foto[]>([]);
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [errorGeneral, setErrorGeneral] = useState('');
   const [enviando, setEnviando] = useState(false);
-  const [creada, setCreada] = useState<Listing | null>(null);
+  const [creada, setCreada] = useState<ListingDetail | null>(null);
 
   // Al escribir se borra el error de ese campo
   const cambiar = (campo: keyof typeof datos) => (valor: string) => {
@@ -40,7 +41,7 @@ export default function NuevaPublicacion() {
       descripcion: validar.requerido(datos.descripcion, 'una descripción'),
       fotos: fotos.length ? '' : 'Agrega al menos una foto.',
       precio: validar.precio(datos.precio),
-      zona: validar.requerido(datos.zona, 'el barrio'),
+      zona: zona ? '' : 'Elige una zona.',
       direccion: validar.requerido(datos.direccion, 'la dirección'),
     };
     setErrores(e);
@@ -56,12 +57,12 @@ export default function NuevaPublicacion() {
     setEnviando(true);
     try {
       setCreada(await publicaciones.crear({
-        name: datos.nombre.trim(),
+        title: datos.nombre.trim(),
         description: datos.descripcion.trim(),
-        price: validar.textoAPrecio(datos.precio),
+        pricePerDay: validar.textoAPrecio(datos.precio),
         categoryId: categoria!,
-        generalLocation: datos.zona.trim(),
-        preciseLocation: datos.direccion.trim(),
+        zoneId: zona!,
+        pickupAddress: datos.direccion.trim(),
         images: fotos,
       }));
     } catch (e) {
@@ -73,7 +74,7 @@ export default function NuevaPublicacion() {
 
   if (creada) {
     return (
-      <Resultado titulo="¡Publicación lista!" mensaje={`"${creada.name}" ya aparece en Explorar para las personas de tu zona.`}
+      <Resultado titulo="¡Publicación lista!" mensaje={`"${creada.title}" ya aparece en Explorar para las personas de tu zona.`}
         acciones={
           <>
             <Boton texto="Ver mis publicaciones" onPress={() => router.back()} />
@@ -98,7 +99,7 @@ export default function NuevaPublicacion() {
 
       <View style={estilos.grupo}>
         <Texto variante="etiqueta-campo">Categoría</Texto>
-        <Selector etiqueta="Categoría" ancho opciones={opcionesCategoria} valor={categoria} error={!!errores.categoria}
+        <Selector etiqueta="Categoría" ancho opciones={categorias.map((c) => ({ valor: c.id, texto: c.name }))} valor={categoria} error={!!errores.categoria}
           onCambiar={(c) => { setCategoria(c); setErrores({ ...errores, categoria: '' }); }} />
         {errores.categoria ? <Texto variante="pista" color="alertaInk">{'⚠ ' + errores.categoria}</Texto> : null}
       </View>
@@ -109,10 +110,14 @@ export default function NuevaPublicacion() {
         pista="Cada foto pesa hasta 1 MB; les quitamos la ubicación." />
       <Campo etiqueta="Precio por día (COP)" value={datos.precio} onChangeText={cambiar('precio')} error={errores.precio}
         keyboardType="number-pad" placeholder="Ej. 50000" />
-      <Campo etiqueta="Barrio" value={datos.zona} onChangeText={cambiar('zona')} error={errores.zona}
-        maxLength={50} placeholder="Ej. Barrio Los Pinos" pista="Es lo que ven todos." />
-      <Campo etiqueta="Dirección exacta" value={datos.direccion} onChangeText={cambiar('direccion')} error={errores.direccion}
-        maxLength={50} placeholder="Ej. Calle 57 # 9-20" pista="Solo la ve quien alquila, cuando aceptes su solicitud." />
+      <View style={estilos.grupo}>
+        <Texto variante="etiqueta-campo">Zona</Texto>
+        <Selector etiqueta="Zona" ancho opciones={zonas.map((z) => ({ valor: z.id, texto: `${z.name}, ${z.city}` }))} valor={zona}
+          error={!!errores.zona} onCambiar={(z) => { setZona(z); setErrores({ ...errores, zona: '' }); }} />
+        <Texto variante="pista" color={errores.zona ? 'alertaInk' : 'ink2'}>{errores.zona ? '⚠ ' + errores.zona : 'Es lo que ven todos.'}</Texto>
+      </View>
+      <Campo etiqueta="Dirección de recogida" value={datos.direccion} onChangeText={cambiar('direccion')} error={errores.direccion}
+        maxLength={50} placeholder="Ej. Calle 57 # 9-20" pista="Solo la ve quien alquila, después de pagar." />
     </Contenedor>
   );
 }

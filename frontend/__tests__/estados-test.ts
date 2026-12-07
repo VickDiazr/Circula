@@ -1,4 +1,4 @@
-import { etiquetaSolicitud, ordenarSolicitudes } from '@/utilidades/estadosSolicitud';
+import { contarPendientes, enHistorial, etiquetaSolicitud, ordenarSolicitudes } from '@/utilidades/estadosSolicitud';
 
 describe('estados de una solicitud', () => {
   test('pendiente: al dueño le toca responder', () => {
@@ -9,6 +9,18 @@ describe('estados de una solicitud', () => {
   test('aceptada: a quien alquila le toca pagar', () => {
     expect(etiquetaSolicitud('ACCEPTED', 'enviada').tipo).toBe('actuar');
     expect(etiquetaSolicitud('ACCEPTED', 'recibida').tipo).toBe('pendiente');
+  });
+
+  test('pagada: quien alquila confirma la entrega; entregada: el dueño confirma la devolución', () => {
+    expect(etiquetaSolicitud('PAID', 'enviada').tipo).toBe('actuar');
+    expect(etiquetaSolicitud('DELIVERED', 'recibida').tipo).toBe('actuar');
+    expect(contarPendientes([{ status: 'PAID' }], [{ status: 'DELIVERED' }, { status: 'PENDING' }])).toBe(3);
+  });
+
+  test('vencidas y completadas van al historial', () => {
+    expect(enHistorial('EXPIRED')).toBe(true);
+    expect(enHistorial('COMPLETED')).toBe(true);
+    expect(enHistorial('RETURNED')).toBe(false);
   });
 
   test('primero las que piden algo, luego las más nuevas', () => {

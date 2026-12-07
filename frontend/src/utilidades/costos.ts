@@ -1,13 +1,28 @@
-// Costos de un alquiler. Póliza de ejemplo: 10 % del precio. Sin envío en el MVP.
-// El backend confirma el valor final; aquí se usa para mostrar el estimado.
+// Montos de un alquiler, como los calcula el servidor (contrato v2, sección "Montos").
+// Las tarifas son DE EJEMPLO mientras el equipo las define; el valor real lo manda el back en "amounts".
+import { MetodoEntrega, Montos } from '@/api/tipos';
 import { diasEntre } from './fechas';
 
-export const POLIZA = 0.1;
+export const TARIFAS_EJEMPLO = {
+  poliza: 0.1, // 10 % del alquiler
+  envio: 15000, // valor fijo del envío simulado
+  servicio: 0, // tarifa de servicio: 0 mientras no se decida
+  comision: 0.08, // solo alquileres de empresa; la ve solo el dueño
+};
 
-export function calcularCostos(precioDia: number, inicio: string, fin: string) {
-  const dias = diasEntre(inicio, fin);
-  const price = precioDia * dias;
-  const policyCost = Math.round(price * POLIZA);
-  const shippingCost = 0;
-  return { dias, price, policyCost, shippingCost, total: price + policyCost + shippingCost };
+export function calcularMontos(pricePerDay: number, inicio: string, fin: string, metodo: MetodoEntrega): Montos {
+  const days = diasEntre(inicio, fin);
+  const rentalAmount = pricePerDay * days;
+  const serviceFee = Math.round(rentalAmount * TARIFAS_EJEMPLO.servicio);
+  const policyCost = Math.round(rentalAmount * TARIFAS_EJEMPLO.poliza);
+  const shippingCost = metodo === 'SHIPPING' ? TARIFAS_EJEMPLO.envio : 0;
+  return {
+    pricePerDay, days, rentalAmount, serviceFee, shippingCost, policyCost,
+    totalAmount: rentalAmount + serviceFee + shippingCost + policyCost,
+  };
+}
+
+// Comisión: solo si el dueño es empresa (RNF 26); entre personas es 0
+export function calcularComision(rentalAmount: number, duenoEsEmpresa: boolean) {
+  return duenoEsEmpresa ? Math.round(rentalAmount * TARIFAS_EJEMPLO.comision) : 0;
 }

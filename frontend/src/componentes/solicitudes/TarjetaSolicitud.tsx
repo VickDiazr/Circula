@@ -19,14 +19,14 @@ export default function TarjetaSolicitud({ solicitud: s, lado, seleccionada, onP
   const estado = etiquetaSolicitud(s.status, lado);
   const fechas = `${formatearFecha(s.startDate)} al ${formatearFecha(s.endDate)}`;
   const sigue = siguienteAccion(s, lado);
-  // En recibidas se muestra quién pide (si el back lo manda)
-  const quien = lado === 'recibida' && s.renterName ? `Lo solicita: ${s.renterName}` : '';
+  // En recibidas se muestra quién pide
+  const quien = lado === 'recibida' ? `Lo solicita: ${s.renter.name}` : '';
 
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${s.listing.name}, ${quien ? quien + ', ' : ''}${fechas}, ${formatearPrecio(s.total)}, ${estado.texto}. ${sigue}`}
+      accessibilityLabel={`${s.listing.title}, ${quien ? quien + ', ' : ''}${fechas}, ${formatearPrecio(s.amounts.totalAmount)}, ${estado.texto}. ${sigue}`}
       accessibilityState={{ selected: !!seleccionada }}
       style={({ pressed }) => [
         estilos.fila,
@@ -43,16 +43,16 @@ export default function TarjetaSolicitud({ solicitud: s, lado, seleccionada, onP
         <View style={estilos.icono}><Icono nombre="pricetag-outline" color="brandInk" tam={18} /></View>
       </View>
       <View style={estilos.info}>
-        <Texto variante="titulo-tarjeta" numberOfLines={2}>{s.listing.name}</Texto>
+        <Texto variante="titulo-tarjeta" numberOfLines={2}>{s.listing.title}</Texto>
         {!!quien && <Texto variante="pista" color="ink2">{quien}</Texto>}
         <Texto variante="pista" color="ink2">{fechas}</Texto>
         <Texto variante="pista" color="ink3">{sigue}</Texto>
         <EtiquetaEstado texto={estado.texto} tipo={estado.tipo} />
-        {grande && <Texto variante="titulo-3">{formatearPrecio(s.total)}</Texto>}
+        {grande && <Texto variante="titulo-3">{formatearPrecio(s.amounts.totalAmount)}</Texto>}
       </View>
       {!grande && (
         <View style={estilos.total}>
-          <Texto variante="titulo-3">{formatearPrecio(s.total)}</Texto>
+          <Texto variante="titulo-3">{formatearPrecio(s.amounts.totalAmount)}</Texto>
           <Icono nombre="chevron-forward" tam={18} />
         </View>
       )}

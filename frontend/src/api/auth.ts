@@ -1,20 +1,32 @@
-// Rutas /auth
+// Rutas /auth y /me
 import { pedir } from './cliente';
 import { USAR_MOCK } from './config';
 import * as mock from './mock/servidor';
-import { cerrarSesion, guardarSesion } from './sesion';
+import { cerrarSesion, guardarSesion, obtenerSesion } from './sesion';
 import { DatosRegistro, Profile, Sesion } from './tipos';
 
-// POST /auth/register
+// Versión de la política de datos que la persona acepta al registrarse
+export const VERSION_POLITICA = '2026-12';
+
+// POST /auth/register: crea la cuenta pendiente y envía el código
 export function registrar(datos: DatosRegistro) {
   if (USAR_MOCK) return mock.registrar(datos);
-  return pedir<Profile>('POST', '/auth/register', { cuerpo: datos });
+  return pedir<{ id: number; email: string; status: string }>('POST', '/auth/register', { cuerpo: datos });
 }
 
-// POST /auth/verify-email
-export function verificarCorreo(email: string, code: string) {
-  if (USAR_MOCK) return mock.verificarCorreo(email, code);
-  return pedir<{ verified: boolean }>('POST', '/auth/verify-email', { cuerpo: { email, code } });
+// POST /auth/verify-email: confirma el correo y entra directo (guarda la sesión)
+export async function verificarCorreo(email: string, code: string) {
+  const sesion = USAR_MOCK
+    ? await mock.verificarCorreo(email, code)
+    : await pedir<Sesion>('POST', '/auth/verify-email', { cuerpo: { email, code } });
+  guardarSesion(sesion);
+  return sesion.profile;
+}
+
+// POST /auth/resend-code
+export function reenviarCodigo(email: string) {
+  if (USAR_MOCK) return mock.reenviarCodigo(email);
+  return pedir<void>('POST', '/auth/resend-code', { cuerpo: { email } });
 }
 
 // POST /auth/login (guarda la sesión)
@@ -26,15 +38,25 @@ export async function ingresar(email: string, password: string) {
   return sesion.profile;
 }
 
-// DELETE /auth/delete-account (cierra la sesión)
+// GET /me
+export function miPerfil() {
+  if (USAR_MOCK) return mock.miPerfil();
+  return pedir<Profile>('GET', '/me');
+}
+
+// POST /auth/delete-account (cierra la sesión)
 export async function eliminarCuenta(password: string) {
   if (USAR_MOCK) await mock.eliminarCuenta(password);
-  else await pedir<void>('DELETE', '/auth/delete-account', { cuerpo: { password } });
+  else await pedir<void>('POST', '/auth/delete-account', { cuerpo: { password } });
   cerrarSesion();
 }
 
-export function salir() {
+// POST /auth/logout: revoca el refresh token. Si falla, igual se cierra la sesión en el celular.
+export async function salir() {
+  const refreshToken = obtenerSesion()?.refreshToken;
   cerrarSesion();
+  if (USAR_MOCK || !refreshToken) return;
+  await pedir<void>('POST', '/auth/logout', { cuerpo: { refreshToken } }).catch(() => {});
 }
 
 // POST /auth/refresh lo usa cliente.ts cuando el token vence

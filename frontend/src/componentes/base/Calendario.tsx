@@ -31,7 +31,7 @@ export default function Calendario({ inicio, fin, onCambiar, ocupados = [] }: Pr
   }
 
   // Rangos ocupados como claves de día (AAAA-MM-DD), que se comparan como texto
-  const rangos = ocupados.map((o) => [claveDia(new Date(o.startDate)), claveDia(new Date(o.endDate))]);
+  const rangos = ocupados.map((o) => [o.startDate.slice(0, 10), o.endDate.slice(0, 10)]); // ya vienen como "aaaa-mm-dd"
   const estaOcupado = (dia: Date) => rangos.some(([a, b]) => claveDia(dia) >= a && claveDia(dia) <= b);
   const rangoLibre = (desde: Date, hasta: Date) =>
     !rangos.some(([a, b]) => claveDia(desde) <= b && claveDia(hasta) >= a);

@@ -24,8 +24,8 @@ export function guardarSesion(sesion: Sesion) {
   avisar();
 }
 
-export function actualizarToken(accessToken: string) {
-  if (actual) actual = { ...actual, accessToken };
+export function actualizarToken(accessToken: string, refreshToken: string) {
+  if (actual) actual = { ...actual, accessToken, refreshToken };
   avisar();
 }
 

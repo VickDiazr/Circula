@@ -21,7 +21,7 @@ import { useCarga } from '@/utilidades/useCarga';
 type Filtro = 'responder' | 'curso' | 'historial';
 
 async function cargarTodo() {
-  const [enviadas, recibidas] = await Promise.all([solicitudes.mias('sent'), solicitudes.mias('received')]);
+  const [enviadas, recibidas] = await Promise.all([solicitudes.mias('renter'), solicitudes.mias('owner')]);
   return { enviadas, recibidas };
 }
 

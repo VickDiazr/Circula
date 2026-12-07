@@ -1,4 +1,4 @@
-// HU 2: Iniciar sesión
+// HU 2: Iniciar sesión. Muestra los intentos que quedan; al tercero el servidor bloquea la cuenta 15 minutos.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import * as auth from '@/api/auth';
@@ -10,6 +10,18 @@ import Campo from '@/componentes/base/Campo';
 import Texto from '@/componentes/base/Texto';
 import Contenedor from '@/componentes/estructura/Contenedor';
 import * as validar from '@/utilidades/validaciones';
+
+// Mensaje del servidor más los intentos que quedan o el tiempo de bloqueo
+function mensajeIngreso(err: unknown) {
+  const texto = mensajeDeError(err);
+  if (!esErrorApi(err)) return texto;
+  const { attemptsLeft, retryAfter } = err.detalles as { attemptsLeft?: number; retryAfter?: number };
+  if (err.codigo === 'INVALID_CREDENTIALS' && attemptsLeft !== undefined) {
+    return `${texto} ${attemptsLeft === 1 ? 'Te queda 1 intento.' : `Te quedan ${attemptsLeft} intentos.`}`;
+  }
+  if (err.codigo === 'ACCOUNT_LOCKED' && retryAfter) return `${texto} Intenta de nuevo en ${Math.ceil(retryAfter / 60)} minutos.`;
+  return texto;
+}
 
 export default function Ingresar() {
   const params = useLocalSearchParams<{ correo?: string; confirmado?: string }>();
@@ -31,7 +43,7 @@ export default function Ingresar() {
       // Al guardar la sesión, la navegación pasa sola a la app
       await auth.ingresar(correo.trim().toLowerCase(), contrasena);
     } catch (err) {
-      setErrorGeneral(mensajeDeError(err));
+      setErrorGeneral(mensajeIngreso(err));
       setSinConfirmar(esErrorApi(err) && err.codigo === 'EMAIL_NOT_VERIFIED');
       setEnviando(false);
     }

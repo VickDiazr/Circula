@@ -28,8 +28,7 @@ export default function Privacidad() {
         <Dato nombre={perfil.role === 'PERSON' ? 'Nombre' : 'Nombre del negocio'}
           valor={`${perfil.name} ${perfil.lastName ?? ''}`.trim()} />
         <Dato nombre="Correo" valor={perfil.email} />
-        <Dato nombre="Cédula" valor={perfil.personalId} />
-        <Dato nombre="NIT" valor={perfil.nit} />
+        <Dato nombre="Tipo de cuenta" valor={perfil.role === 'PERSON' ? 'Persona' : 'Empresa'} />
       </Tarjeta>
       <Tarjeta>
         <Texto variante="titulo-3">Eliminar tu cuenta</Texto>
