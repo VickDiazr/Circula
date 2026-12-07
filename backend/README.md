@@ -2,7 +2,7 @@
 
 API REST de Circula, la aplicación móvil para alquilar objetos entre personas y empresas. Está hecha con NestJS, Prisma y PostgreSQL, y sigue el contrato de API del proyecto (`/api/v1`).
 
-Estado actual (etapas 1 y 2): cuentas y autenticación, catálogos, publicaciones con fotos, reservas (crear, responder, cancelar, confirmar entrega y devolución) y las tareas programadas que vencen solicitudes y cierran reservas. Los pagos, la suscripción, el webhook y los reportes llegan en la etapa 3.
+Implementa las 30 rutas del contrato: cuentas y autenticación, catálogos, publicaciones con fotos, reservas, pagos con pasarela simulada y webhook, suscripción de empresas, reportes y las tareas programadas que vencen solicitudes y planes y cierran reservas. El contrato completo, con cuerpos, respuestas y errores, está en [`docs/contrato-api.md`](../docs/contrato-api.md).
 
 ## Requisitos
 
@@ -68,9 +68,71 @@ Todas están explicadas en `.env.example`. Las obligatorias son `DATABASE_URL`, 
 | Drivers | `MAIL_DRIVER`, `STORAGE_DRIVER`, `PAYMENT_DRIVER` | console, local, simulated |
 | Tareas programadas | `SCHEDULER_ENABLED` | true |
 
-Las tareas programadas corren cada minuto: vencen las solicitudes pendientes y las aceptadas sin pago, y cierran las reservas pagadas, entregadas o devueltas cuando pasa el plazo posterior a la fecha de fin y no hay reportes abiertos. Las pruebas las apagan con `SCHEDULER_ENABLED=false` y llaman los métodos directamente.
+Las tareas programadas corren cada minuto: vencen las solicitudes pendientes y las aceptadas sin pago, pasan al plan gratuito a las empresas con el plan vencido (y pausan las publicaciones que excedan el cupo, empezando por las más recientes), y cierran las reservas pagadas, entregadas o devueltas cuando pasa el plazo posterior a la fecha de fin y no hay reportes abiertos. Las pruebas las apagan con `SCHEDULER_ENABLED=false` y llaman los métodos directamente.
 
 El registro exige que `policyVersion` sea igual a `POLICY_VERSION`; de lo contrario responde `VALIDATION`.
+
+## Rutas
+
+Todas cuelgan de `/api/v1`. Salvo las marcadas como públicas, exigen `Authorization: Bearer <accessToken>`.
+
+| # | Método y ruta | Quién |
+|---|---|---|
+| 1 | `POST /auth/register` | Público |
+| 2 | `POST /auth/verify-email` | Público |
+| 3 | `POST /auth/resend-code` | Público |
+| 4 | `POST /auth/login` | Público |
+| 5 | `POST /auth/refresh` | Público |
+| 6 | `POST /auth/logout` | Con sesión |
+| 7 | `GET /me` | Con sesión |
+| 8 | `POST /auth/delete-account` | Con sesión |
+| 9 a 11 | `GET /categories`, `GET /zones`, `GET /plans` | Público |
+| 12 | `GET /listings` | Con sesión |
+| 13 | `GET /listings/{id}` | Con sesión |
+| 14 | `POST /listings` (multipart) | Persona o empresa |
+| 15 | `GET /me/listings` | Con sesión |
+| 16 y 17 | `PATCH /listings/{id}/pause` y `/activate` | Dueño |
+| 18 | `DELETE /listings/{id}` | Dueño |
+| 19 | `POST /reservations` | Persona |
+| 20 | `GET /me/reservations?as=renter\|owner` | Con sesión |
+| 21 | `GET /reservations/{id}` | Las dos partes |
+| 22 | `POST /reservations/{id}/reply` | Dueño |
+| 23 | `POST /reservations/{id}/payments` | Quien alquila |
+| 24 | `POST /reservations/{id}/cancel` | Quien alquila |
+| 25 | `POST /reservations/{id}/confirm-delivery` | Quien alquila |
+| 26 | `POST /reservations/{id}/confirm-return` | Dueño |
+| 27 | `POST /reservations/{id}/report` (multipart) | Las dos partes, según el tipo |
+| 28 y 29 | `GET /me/subscription` y `POST /me/subscription` | Empresa |
+| 30 | `POST /webhooks/payments` | Pasarela (firma HMAC) |
+
+Swagger lista las 30 rutas en `/api/docs`.
+
+### Pagos y webhook simulado
+
+Los pagos (rutas 23 y 29) exigen la cabecera `Idempotency-Key` con un UUID v4. Con la pasarela simulada, el cuerpo lleva `simulateResult`:
+
+- `APPROVE`: el pago queda aprobado y la reserva pasa a `PAID`.
+- `FAIL`: responde 402 `PAYMENT_FAILED` y la reserva sigue en `ACCEPTED`.
+- `TIMEOUT`: la pasarela no responde. Pasado `PAYMENT_GATEWAY_TIMEOUT_MS`, la API devuelve 202 con el pago en `PENDING` y la reserva en `PAYMENT_PENDING`.
+
+Para resolver un pago pendiente, la pasarela llama a `POST /api/v1/webhooks/payments` con este cuerpo:
+
+```json
+{ "reference": "31", "status": "APPROVED", "gatewayRef": "GW-123" }
+```
+
+`reference` es el id del pago como texto (viene en `payment.id` de la respuesta 202). `status` es `APPROVED` o `DECLINED`, y `gatewayRef` es obligatorio al aprobar. La cabecera `x-signature` lleva el HMAC-SHA256 en hexadecimal del cuerpo exacto, calculado con `WEBHOOK_SECRET`. Una firma ausente o inválida da 401. El evento es idempotente: si el pago ya estaba aprobado, rechazado o reembolsado, no cambia nada, y responde 204.
+
+Ejemplo con curl:
+
+```bash
+BODY='{"reference":"31","status":"APPROVED","gatewayRef":"GW-123"}'
+SIG=$(printf '%s' "$BODY" | openssl dgst -sha256 -hmac "$WEBHOOK_SECRET" -hex | sed 's/^.* //')
+curl -i -X POST http://localhost:8080/api/v1/webhooks/payments \
+  -H "Content-Type: application/json" -H "x-signature: $SIG" -d "$BODY"
+```
+
+Si se aprueba un pago cuando la reserva ya estaba pagada o ya no admite pago, el pago queda `REFUNDED` y se llama a `refund` en la pasarela.
 
 ## Pruebas
 
@@ -97,11 +159,13 @@ Las pruebas corren en modo ESM, por eso `npm test` define `NODE_OPTIONS=--experi
 
 La API habla con el exterior a través de puertos, y el adaptador se elige por variable de entorno.
 
+Para pasar a los drivers reales no hace falta tocar el código de negocio. En correo, usa `MAIL_DRIVER=resend` con `RESEND_API_KEY` y `MAIL_FROM`. En fotos, usa `STORAGE_DRIVER=r2` con las cuatro variables `R2_*`. En pagos, hay que escribir un adaptador nuevo: implementa `PaymentGatewayPort` (`charge`, `getStatus` y `refund`) en `src/payments`, añade su valor a `PAYMENT_DRIVER` en `src/config/config.ts` y selecciónalo en `payments.module.ts`. La pasarela real debe enviar el webhook con el formato de arriba, o el controlador debe traducir el suyo.
+
 | Puerto | Variable | Opciones |
 |---|---|---|
 | Correo | `MAIL_DRIVER` | `console` escribe el correo en el log (desarrollo). `resend` envía con la API de Resend; pide `RESEND_API_KEY` y `MAIL_FROM`. |
 | Almacenamiento de fotos | `STORAGE_DRIVER` | `local` guarda en `backend/.storage` y firma las URLs con HMAC y vencimiento; una ruta de desarrollo (`/api/v1/dev-files/...`) las sirve y solo existe con este driver. `r2` usa Cloudflare R2 con URLs firmadas; pide `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` y `R2_BUCKET`. `memory` guarda en memoria y es para pruebas. |
-| Pagos | `PAYMENT_DRIVER` | `simulated`, el único por ahora. Se conecta en la etapa 3. |
+| Pagos | `PAYMENT_DRIVER` | `simulated`, el único por ahora: aprueba, rechaza o no responde según el campo `simulateResult` de la petición. |
 
 Las fotos se validan y recodifican en el servidor: solo JPEG o PNG, máximo 1 MB cada una, con la orientación aplicada y sin metadatos EXIF.
 
@@ -120,6 +184,9 @@ backend/
     catalogs/          rutas 9 a 11: categorías, zonas y planes
     listings/          rutas 12 a 18: publicaciones, fotos y límite del plan
     reservations/      rutas 19 a 22 y 24 a 26: reservas y cálculo de montos
+    payments/          ruta 23 y webhook (ruta 30), puerto y adaptador de la pasarela
+    subscriptions/     rutas 28 y 29: plan de las empresas
+    reports/           ruta 27: reportes con fotos
     tasks/             tareas programadas de vencimiento y cierre
     audit/             escritura en event_log
     mail/              puerto de correo y drivers console y resend
