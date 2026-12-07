@@ -1,0 +1,126 @@
+# Backend de Circula
+
+API REST de Circula, la aplicación móvil para alquilar objetos entre personas y empresas. Está hecha con NestJS, Prisma y PostgreSQL, y sigue el contrato de API del proyecto (`/api/v1`).
+
+Estado actual (etapa 1): cuentas y autenticación (registro, verificación del correo, login con bloqueo, renovación y cierre de sesión, perfil y eliminación de cuenta) y los catálogos de categorías, zonas y planes. Las publicaciones, las reservas, los pagos, la suscripción y los reportes llegan en las etapas 2 y 3.
+
+## Requisitos
+
+- Node 22 o superior.
+- Una base PostgreSQL 17 con la extensión `btree_gist` (la migración la crea). Si no tienes una, mira el apartado "Base de datos local sin Docker".
+
+## Cómo correrlo en local
+
+1. Instala las dependencias. El `postinstall` genera el cliente de Prisma en `generated/`.
+
+   ```bash
+   cd backend
+   npm install
+   ```
+
+2. Copia `.env.example` a `.env` y completa al menos `DATABASE_URL`, `JWT_SECRET` y `WEBHOOK_SECRET`.
+
+   ```bash
+   cp .env.example .env
+   ```
+
+3. Aplica las migraciones y carga los datos iniciales (categorías, zonas y planes). El seed se puede repetir sin duplicar datos.
+
+   ```bash
+   npx prisma migrate deploy
+   npm run db:seed
+   ```
+
+4. Arranca el servidor.
+
+   ```bash
+   npm run start:dev
+   ```
+
+La API queda en `http://localhost:8080/api/v1` y la documentación interactiva en `http://localhost:8080/api/docs`. Para probar desde un celular o un emulador, el front se conecta a `http://<ip>:8080/api/v1`, donde `<ip>` es la dirección de tu computador en la red local.
+
+Con `MAIL_DRIVER=console` los correos no se envían: el código de verificación aparece en el log del servidor, en una línea que dice "Tu código de verificación es ...".
+
+### Base de datos local sin Docker
+
+El comando `npm run db:dev` levanta un PostgreSQL embebido (PGlite) en el puerto 5433, aplica las migraciones y carga el seed. Déjalo corriendo en una terminal y usa esta cadena en `DATABASE_URL`:
+
+```
+postgresql://postgres:postgres@127.0.0.1:5433/postgres?sslmode=disable
+```
+
+La base vive en memoria, así que se pierde al detener el comando. Sirve para desarrollo y pruebas, no para producción.
+
+## Variables de entorno
+
+Todas están explicadas en `.env.example`. Las obligatorias son `DATABASE_URL`, `JWT_SECRET` y `WEBHOOK_SECRET`: si falta alguna, el servidor no arranca y dice cuál.
+
+| Grupo | Variables | Valor por defecto |
+|---|---|---|
+| Servidor | `PORT`, `PUBLIC_BASE_URL`, `DB_POOL_MAX` | 8080, `http://localhost:<PORT>`, 10 |
+| Plazos de reserva | `PENDING_TTL_HOURS`, `PAYMENT_TTL_HOURS`, `AUTO_COMPLETE_AFTER_END_HOURS` | 24, 24, 48 |
+| Login | `LOGIN_MAX_ATTEMPTS`, `LOGIN_LOCK_MINUTES` | 3, 15 |
+| Tokens | `ACCESS_TOKEN_TTL_MINUTES`, `REFRESH_TOKEN_TTL_DAYS` | 15, 30 |
+| Código de verificación | `CODE_TTL_MINUTES`, `CODE_MAX_ATTEMPTS`, `CODE_RESEND_INTERVAL_SECONDS`, `CODE_RESEND_MAX_PER_HOUR` | 15, 5, 60, 5 |
+| Pagos y planes | `PAYMENT_GATEWAY_TIMEOUT_MS`, `SIGNED_URL_TTL_MINUTES`, `SUBSCRIPTION_PERIOD_DAYS` | 15000, 15, 30 |
+| Montos | `COMMISSION_RATE`, `SERVICE_FEE_RATE`, `POLICY_RATE`, `SHIPPING_FLAT_FEE` | 0.05, 0, 0.10, 0 |
+| Política de datos | `POLICY_VERSION` | 1.0 |
+| Drivers | `MAIL_DRIVER`, `STORAGE_DRIVER`, `PAYMENT_DRIVER` | console, local, simulated |
+
+El registro exige que `policyVersion` sea igual a `POLICY_VERSION`; de lo contrario responde `VALIDATION`.
+
+## Pruebas
+
+Las pruebas usan Jest y Supertest contra una base de datos real. No necesitas Docker:
+
+```bash
+npm test
+```
+
+Si no defines `DATABASE_URL`, Jest levanta un PostgreSQL embebido con PGlite y su extensión `btree_gist`, aplica las migraciones con `prisma migrate deploy`, carga el seed y lo apaga al terminar. Como PGlite atiende pocas conexiones, las pruebas usan un pool de una sola conexión y corren una suite a la vez.
+
+Si defines `DATABASE_URL` (por ejemplo, en CI con un servicio `postgres:17`), Jest usa esa base tal como está: debe tener las migraciones aplicadas y el seed cargado.
+
+Otros comandos de calidad:
+
+```bash
+npx tsc --noEmit
+npm run lint
+```
+
+Las pruebas corren en modo ESM, por eso `npm test` define `NODE_OPTIONS=--experimental-vm-modules`. Si ejecutas `npx jest` directamente, define esa variable antes.
+
+## Drivers de correo, almacenamiento y pagos
+
+La API habla con el exterior a través de puertos, y el adaptador se elige por variable de entorno.
+
+| Puerto | Variable | Opciones |
+|---|---|---|
+| Correo | `MAIL_DRIVER` | `console` escribe el correo en el log (desarrollo). `resend` envía con la API de Resend; pide `RESEND_API_KEY` y `MAIL_FROM`. |
+| Almacenamiento de fotos | `STORAGE_DRIVER` | `local` guarda en `backend/.storage` y firma las URLs con HMAC y vencimiento; una ruta de desarrollo (`/api/v1/dev-files/...`) las sirve y solo existe con este driver. `r2` usa Cloudflare R2 con URLs firmadas; pide `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` y `R2_BUCKET`. `memory` guarda en memoria y es para pruebas. |
+| Pagos | `PAYMENT_DRIVER` | `simulated`, el único por ahora. Se conecta en la etapa 3. |
+
+Las fotos se validan y recodifican en el servidor: solo JPEG o PNG, máximo 1 MB cada una, con la orientación aplicada y sin metadatos EXIF.
+
+## Estructura de carpetas
+
+```
+backend/
+  prisma/              esquema, migraciones aprobadas y seed
+  src/
+    main.ts            arranque (prefijo /api/v1, CORS, Swagger, rawBody)
+    app.module.ts      módulos, filtro de errores, validación y guard global
+    config/            lectura y validación de las variables de entorno
+    common/            errores de dominio, filtro, guard JWT, fechas de Colombia
+    prisma/            cliente de Prisma con el adaptador de pg
+    auth/              rutas 1 a 8: registro, verificación, login, tokens, perfil
+    catalogs/          rutas 9 a 11: categorías, zonas y planes
+    audit/             escritura en event_log
+    mail/              puerto de correo y drivers console y resend
+    storage/           puerto de almacenamiento, drivers e imágenes con sharp
+  test/                pruebas E2E, preparación de la base y utilidades
+  scripts/             base local con PGlite
+  generated/           cliente de Prisma (no se sube a git)
+```
+
+Los errores salen siempre como `{ code, message, details }`, las fechas de alquiler como `YYYY-MM-DD` y las demás en ISO 8601 con `-05:00`.
