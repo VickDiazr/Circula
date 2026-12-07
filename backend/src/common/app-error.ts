@@ -33,6 +33,10 @@ export const Errors = {
   planLimit: (message: string) => new AppError('PLAN_LIMIT', 409, message),
   listingPaused: () => new AppError('LISTING_PAUSED', 409, 'La publicación está pausada y no recibe solicitudes.'),
   invalidStatus: (message = 'La acción no aplica al estado actual.') => new AppError('INVALID_STATUS', 409, message),
+  paymentFailed: () => new AppError('PAYMENT_FAILED', 402, 'El pago fue rechazado.'),
+  idempotencyConflict: () =>
+    new AppError('IDEMPOTENCY_CONFLICT', 422, 'La clave de idempotencia ya se usó con una solicitud distinta.'),
+  reportExists: () => new AppError('REPORT_EXISTS', 409, 'Ya hay un reporte abierto de ese tipo en la reserva.'),
   accountLocked: (retryAfter: number) =>
     AppError.retryable('ACCOUNT_LOCKED', 'La cuenta está bloqueada por demasiados intentos fallidos.', retryAfter),
   tooManyRequests: (retryAfter: number) => AppError.retryable('TOO_MANY_REQUESTS', 'Espera antes de pedir otro código.', retryAfter),

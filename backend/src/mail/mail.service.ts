@@ -58,4 +58,20 @@ export class MailService {
       text: `La solicitud para "${title}" venció sin completarse.`,
     });
   }
+
+  paymentConfirmed(to: string, title: string): Promise<boolean> {
+    return this.deliver({
+      to,
+      subject: 'Pago confirmado',
+      text: `Se confirmó el pago de la reserva de "${title}". Ya puedes coordinar la entrega desde la app.`,
+    });
+  }
+
+  reportReceived(to: string, title: string): Promise<boolean> {
+    return this.deliver({
+      to,
+      subject: 'Recibiste un reporte',
+      text: `Se creó un reporte sobre la reserva de "${title}". Puedes revisarlo en la app.`,
+    });
+  }
 }

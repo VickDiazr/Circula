@@ -3,6 +3,7 @@ import { APP_FILTER, APP_GUARD, APP_PIPE } from '@nestjs/core';
 import { AuditModule } from './audit/audit.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { ListingsModule } from './listings/listings.module.js';
+import { PaymentsModule } from './payments/payments.module.js';
 import { ReservationsModule } from './reservations/reservations.module.js';
 import { TasksModule } from './tasks/tasks.module.js';
 import { CatalogsController } from './catalogs/catalogs.controller.js';
@@ -15,7 +16,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
 import { StorageModule } from './storage/storage.module.js';
 
 @Module({
-  imports: [ConfigModule, PrismaModule, AuditModule, MailModule, StorageModule.register(), AuthModule, ListingsModule, ReservationsModule, TasksModule],
+  imports: [ConfigModule, PrismaModule, AuditModule, MailModule, StorageModule.register(), AuthModule, ListingsModule, ReservationsModule, PaymentsModule, TasksModule],
   controllers: [CatalogsController],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

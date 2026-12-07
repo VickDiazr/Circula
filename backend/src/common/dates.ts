@@ -36,3 +36,7 @@ export function parseDateOnly(value: string): Date {
 export function isPastDateInColombia(value: string, now: Date = new Date()): boolean {
   return value < todayInColombia(now);
 }
+
+export function colombiaDayEnded(date: Date, now: Date = new Date()): boolean {
+  return now.getTime() >= date.getTime() + 86_400_000 - OFFSET_MS;
+}

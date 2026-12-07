@@ -1,6 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 import request from 'supertest';
 import sharp from 'sharp';
 import { ListingStatus, ReservationStatus } from '../generated/prisma/client.js';
@@ -131,4 +131,12 @@ export async function createReservationRow(
       expiresAt: extra.expiresAt ?? null,
     },
   });
+}
+
+export const idemKey = () => randomUUID();
+
+export function signedWebhook(ctx: TestContext, payload: Record<string, unknown>, secret = process.env['WEBHOOK_SECRET']!) {
+  const raw = JSON.stringify(payload);
+  const signature = createHmac('sha256', secret).update(raw).digest('hex');
+  return ctx.http().post('/api/v1/webhooks/payments').set('Content-Type', 'application/json').set('x-signature', signature).send(raw);
 }
