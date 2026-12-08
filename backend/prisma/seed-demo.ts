@@ -107,7 +107,9 @@ async function main() {
     for (let n = 1; n <= copies; n++) accounts.push(...perCopy(n));
     const emails = accounts.map((a) => a.email);
 
-    if (onlyIfMissing && (await prisma.profile.count({ where: { email: 'persona1@circula.co' } })) > 0) {
+    // Se revisa lo último que se crea (reservas de la última copia): si una corrida falló a la mitad, se repite completa
+    const lastCopy = { renter: { profile: { email: `persona${copies}@circula.co` } } };
+    if (onlyIfMissing && (await prisma.reservation.count({ where: lastCopy })) > 0) {
       console.log('Datos de demostración ya creados; no se tocan.');
       return;
     }
@@ -212,7 +214,7 @@ async function main() {
       await createReservations(copyReservations(n), { ...shared, ...own }, `copia${n}`);
     }
 
-    console.log(`Demostración lista: ${copies} copias (persona1..${copies}@circula.co y empresa1..${copies}@circula.co, contraseña ${PASSWORD}).`);
+    console.log(`Demostración lista: ${copies} copias (persona1..${copies}@circula.co y empresa1..${copies}@circula.co, contraseña en DEMO_PASSWORD).`);
   } finally {
     await prisma.$disconnect();
   }
