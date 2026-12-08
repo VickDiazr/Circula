@@ -1,9 +1,9 @@
 // Datos de demostración para las pruebas con usuarios (los mismos del modo de ejemplo del front).
 // Crea N copias (DEMO_COPIES, 4 por defecto) para que cada persona empiece de cero:
 //   persona1@circula.co / empresa1@circula.co, persona2@circula.co / empresa2@circula.co, ...
-// Contraseña de todas las cuentas: Circula123. Las cuentas quedan verificadas.
+// Contraseña de todas las cuentas: DEMO_PASSWORD (Circula123 en local si no se define). Las cuentas quedan verificadas.
 // Volver a correrlo borra lo que hicieron las cuentas de demostración y lo crea de nuevo.
-// Con --si-falta (para el arranque) solo corre si DEMO_DATA=true y los datos aún no existen.
+// Con --si-falta (para el arranque) solo corre si DEMO_DATA=true, hay DEMO_PASSWORD y los datos aún no existen.
 // Fotos: Unsplash (ver créditos en el README del front).
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -20,7 +20,7 @@ import { StoragePort } from '../src/storage/storage.port.js';
 
 if (existsSync('.env')) process.loadEnvFile('.env');
 
-const PASSWORD = 'Circula123';
+const PASSWORD = process.env['DEMO_PASSWORD'] || 'Circula123';
 const HOUR = 3_600_000;
 // Plazos largos para que las solicitudes no venzan antes de las pruebas
 const DEMO_TTL_HOURS = 7 * 24;
@@ -90,6 +90,11 @@ const day = (offset: number) => {
 async function main() {
   const onlyIfMissing = process.argv.includes('--si-falta');
   if (onlyIfMissing && process.env['DEMO_DATA'] !== 'true') return;
+  // En el servidor la contraseña no puede ser la pública del repositorio
+  if (onlyIfMissing && !process.env['DEMO_PASSWORD']) {
+    console.log('Datos de demostración omitidos: falta DEMO_PASSWORD.');
+    return;
+  }
 
   const config = loadConfig();
   const copies = Number(process.env['DEMO_COPIES'] ?? 4);

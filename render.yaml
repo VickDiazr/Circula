@@ -22,6 +22,8 @@ services:
         generateValue: true
       - key: DEMO_DATA
         value: "true"
+      - key: DEMO_PASSWORD
+        generateValue: true
       - key: COMMISSION_RATE
         value: "0.08"
       - key: SERVICE_FEE_RATE

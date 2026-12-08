@@ -15,7 +15,9 @@ Profesor: Ph. D. Jhon Alexander Garcia Camargo.
 
 ## Cómo probarla
 
-La app se abre desde el celular en **https://circula.expo.app** y se ingresa con `persona1@circula.co` / `Circula123` (o con `empresa1@circula.co` para ver el lado de una empresa). Para pagar se usa la tarjeta de prueba `4242 4242 4242 4242`, con vencimiento `12/30` y código `123`. El pago es simulado. Los cambios quedan guardados en el servidor; la primera carga puede tardar cerca de un minuto si el servidor estaba inactivo.
+La app se abre desde el celular en **https://circula.expo.app** y se ingresa con `persona@circula.co` / `Circula123` (o con `empresa@circula.co` para ver el lado de una empresa). Esta versión usa datos de ejemplo: nada se guarda y todo vuelve a empezar al recargar. Para pagar se usa la tarjeta de prueba `4242 4242 4242 4242`, con vencimiento `12/30` y código `123`. El pago es simulado.
+
+La versión conectada al servidor está en **https://circula--servidor.expo.app**. Allí los cambios sí se guardan, y sus cuentas de acceso se entregan con el informe del Hito 3. La primera carga puede tardar cerca de un minuto si el servidor estaba inactivo.
 
 ## Cómo está hecha
 
@@ -46,7 +48,7 @@ npm run tipos    # revisa los tipos de TypeScript
 npm run lint     # revisa el estilo
 ```
 
-Por defecto usa el backend de ejemplo, que se reinicia al recargar y en el que se ingresa con `persona@circula.co` o `empresa@circula.co` / `Circula123`. Para usar el back real se crea `frontend/.env.local` con:
+Por defecto usa el backend de ejemplo, con las mismas cuentas de arriba. Para usar el back real se crea `frontend/.env.local` con:
 
 ```
 EXPO_PUBLIC_USAR_MOCK=false
@@ -64,7 +66,7 @@ cp .env.example .env     # con DATABASE_URL, JWT_SECRET y WEBHOOK_SECRET
 npm run db:dev           # opcional: PostgreSQL en memoria, en otra terminal
 npx prisma migrate deploy
 npm run db:seed
-npm run db:demo          # opcional: cuentas y datos de demostración (persona1@circula.co…)
+npm run db:demo          # opcional: cuentas y datos de demostración (contraseña en DEMO_PASSWORD)
 npm run start:dev        # API en http://localhost:8080/api/v1, documentación en /api/docs
 ```
 
@@ -73,9 +75,16 @@ npm run start:dev        # API en http://localhost:8080/api/v1, documentación e
 Desde `frontend/`, con una cuenta de [Expo](https://expo.dev) con acceso al proyecto:
 
 ```bash
-npx expo export -p web && npx eas-cli deploy --prod                # web
+npx expo export -p web && npx eas-cli deploy --prod                # web con datos de ejemplo
 npx eas-cli build -p android --profile ejemplo                     # APK con datos de ejemplo
 npx eas-cli build -p android --profile real                        # APK conectado a la API
+```
+
+La web conectada al servidor se publica con las variables del back real:
+
+```bash
+EXPO_PUBLIC_USAR_MOCK=false EXPO_PUBLIC_API_URL=https://circula-api-o6yf.onrender.com/api/v1 npx expo export -p web
+npx eas-cli deploy --alias servidor
 ```
 
 La API se despliega en Render a partir de [`render.yaml`](render.yaml) con cada commit en la rama `back`.
