@@ -37,11 +37,11 @@ export const zonas: Zone[] = [
   { id: 20, name: 'Sumapaz', city: 'Bogotá' },
 ];
 
-// Cupos del prototipo del Hito 2 (Gratuito 1, Inicial 5, Avanzado sin límite). Precios de ejemplo: por definir.
+// Cupos del prototipo del Hito 2 (Gratuito 1, Inicial 5, Avanzado sin límite).
 export const planes: Plan[] = [
   { id: 1, code: 'FREE', name: 'Gratuito', priceMonthly: 0, maxActiveListings: 1 },
-  { id: 2, code: 'INICIAL', name: 'Inicial', priceMonthly: 39900, maxActiveListings: 5 },
-  { id: 3, code: 'AVANZADO', name: 'Avanzado', priceMonthly: 89900, maxActiveListings: null },
+  { id: 2, code: 'INICIAL', name: 'Inicial', priceMonthly: 76900, maxActiveListings: 5 },
+  { id: 3, code: 'AVANZADO', name: 'Avanzado', priceMonthly: 172900, maxActiveListings: null },
 ];
 
 // Una persona solo puede tener 1 publicación activa (HU 5)
