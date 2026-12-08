@@ -37,8 +37,8 @@ describe('Catálogos', () => {
     expect(response.status).toBe(200);
     expect(response.body).toEqual([
       { id: 1, code: 'FREE', name: 'Gratuito', priceMonthly: 0, maxActiveListings: 1 },
-      { id: 2, code: 'INICIAL', name: 'Inicial', priceMonthly: 39900, maxActiveListings: 5 },
-      { id: 3, code: 'AVANZADO', name: 'Avanzado', priceMonthly: 89900, maxActiveListings: null },
+      { id: 2, code: 'INICIAL', name: 'Inicial', priceMonthly: 76900, maxActiveListings: 5 },
+      { id: 3, code: 'AVANZADO', name: 'Avanzado', priceMonthly: 172900, maxActiveListings: null },
     ]);
   });
 });

@@ -448,8 +448,8 @@ Las zonas son las 20 localidades de Bogotá (propuesta).
 ```json
 [
   { "id": 1, "code": "FREE", "name": "Gratuito", "priceMonthly": 0, "maxActiveListings": 1 },
-  { "id": 2, "code": "INICIAL", "name": "Inicial", "priceMonthly": 39900, "maxActiveListings": 5 },
-  { "id": 3, "code": "AVANZADO", "name": "Avanzado", "priceMonthly": 89900, "maxActiveListings": null }
+  { "id": 2, "code": "INICIAL", "name": "Inicial", "priceMonthly": 76900, "maxActiveListings": 5 },
+  { "id": 3, "code": "AVANZADO", "name": "Avanzado", "priceMonthly": 172900, "maxActiveListings": null }
 ]
 ```
 
@@ -841,7 +841,7 @@ Respuesta 200:
 
 ```json
 {
-  "plan": { "id": 3, "code": "AVANZADO", "name": "Avanzado", "priceMonthly": 89900, "maxActiveListings": null },
+  "plan": { "id": 3, "code": "AVANZADO", "name": "Avanzado", "priceMonthly": 172900, "maxActiveListings": null },
   "expiresAt": "2027-01-05T10:00:00-05:00",
   "activeListings": 4
 }
@@ -865,9 +865,9 @@ Las respuestas siguen el mismo patrón de la ruta 23:
 
 ```json
 {
-  "payment": { "id": 40, "status": "APPROVED", "amount": 89900 },
+  "payment": { "id": 40, "status": "APPROVED", "amount": 172900 },
   "subscription": {
-    "plan": { "id": 3, "code": "AVANZADO", "name": "Avanzado", "priceMonthly": 89900, "maxActiveListings": null },
+    "plan": { "id": 3, "code": "AVANZADO", "name": "Avanzado", "priceMonthly": 172900, "maxActiveListings": null },
     "expiresAt": "2027-01-05T10:00:00-05:00",
     "activeListings": 4
   }
