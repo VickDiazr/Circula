@@ -23,7 +23,7 @@ services:
       - key: DEMO_DATA
         value: "true"
       - key: DEMO_PASSWORD
-        generateValue: true
+        sync: false
       - key: COMMISSION_RATE
         value: "0.08"
       - key: SERVICE_FEE_RATE
