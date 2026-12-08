@@ -22,6 +22,10 @@ services:
         generateValue: true
       - key: DEMO_DATA
         value: "true"
+      - key: COMMISSION_RATE
+        value: "0.08"
+      - key: SERVICE_FEE_RATE
+        value: "0.06"
       - key: MAIL_DRIVER
         value: console
       - key: PUBLIC_BASE_URL
