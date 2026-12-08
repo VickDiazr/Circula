@@ -58,12 +58,12 @@ test('HU 11: un pago rechazado se puede reintentar y aprobar', async () => {
   await escribir('Nombre en la tarjeta', 'Valentina Ríos');
   await escribir('Vence', '1230');
   await escribir('Código de seguridad', '123');
-  await tocar('Pagar $55.000');
+  await tocar('Pagar $58.000');
   expect(await screen.findByText('Pago rechazado')).toBeTruthy();
 
   await tocar('Intentar de nuevo');
   await escribir('Número de la tarjeta', '4242424242424242');
-  await tocar('Pagar $55.000');
+  await tocar('Pagar $58.000');
   expect(await screen.findByText('Pago aprobado')).toBeTruthy();
 });
 

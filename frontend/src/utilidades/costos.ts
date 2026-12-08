@@ -1,13 +1,13 @@
 // Montos de un alquiler, como los calcula el servidor (contrato v2, sección "Montos").
-// Las tarifas son DE EJEMPLO mientras el equipo las define; el valor real lo manda el back en "amounts".
+// Tarifas acordadas por el equipo (8 dic); deben coincidir con las variables del back. El valor real lo manda el back en "amounts".
 import { MetodoEntrega, Montos } from '@/api/tipos';
 import { diasEntre } from './fechas';
 
 export const TARIFAS_EJEMPLO = {
   poliza: 0.1, // 10 % del alquiler
   envio: 0, // valor fijo del envío: 0 mientras no se decida
-  servicio: 0, // tarifa de servicio: 0 mientras no se decida
-  comision: 0.05, // solo alquileres de empresa; la ve solo el dueño
+  servicio: 0.06, // tarifa de servicio: 6 % del alquiler, la paga quien alquila
+  comision: 0.08, // 8 %, solo alquileres de empresa; la ve solo el dueño
 };
 
 export function calcularMontos(pricePerDay: number, inicio: string, fin: string, metodo: MetodoEntrega): Montos {
