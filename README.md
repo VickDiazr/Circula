@@ -17,7 +17,7 @@ Profesor: Ph. D. Jhon Alexander Garcia Camargo.
 
 La app se abre desde el celular en **https://circula.expo.app** y se ingresa con `persona@circula.co` / `Circula123` (o con `empresa@circula.co` para ver el lado de una empresa). Esta versión usa datos de ejemplo: nada se guarda y todo vuelve a empezar al recargar. Para pagar se usa la tarjeta de prueba `4242 4242 4242 4242`, con vencimiento `12/30` y código `123`. El pago es simulado.
 
-La versión conectada al servidor está en **https://circula--servidor.expo.app**. Allí los cambios sí se guardan, y sus cuentas de acceso se entregan con el informe del Hito 3. La primera carga puede tardar cerca de un minuto si el servidor estaba inactivo.
+La versión conectada al servidor está en **https://circula--servidor.expo.app**. Allí los cambios sí se guardan y el acceso es con cuentas de demostración privadas. La primera carga puede tardar cerca de un minuto si el servidor estaba inactivo.
 
 ## Cómo está hecha
 
