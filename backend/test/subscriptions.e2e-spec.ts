@@ -70,14 +70,14 @@ describe('Suscripción', () => {
     const started = Date.now();
     const response = await change(owner.accessToken, { planId: 2, simulateResult: 'APPROVE' });
     expect(response.status).toBe(200);
-    expect(response.body.payment).toEqual({ id: expect.any(Number), status: 'APPROVED', amount: 39900 });
-    expect(response.body.subscription.plan).toEqual({ id: 2, code: 'INICIAL', name: 'Inicial', priceMonthly: 39900, maxActiveListings: 5 });
+    expect(response.body.payment).toEqual({ id: expect.any(Number), status: 'APPROVED', amount: 76900 });
+    expect(response.body.subscription.plan).toEqual({ id: 2, code: 'INICIAL', name: 'Inicial', priceMonthly: 76900, maxActiveListings: 5 });
     const expiresAt = (await dbBusiness(owner.id)).planExpiresAt!.getTime();
     expect(expiresAt - started).toBeGreaterThanOrEqual(PERIOD - 1000);
     expect(expiresAt - Date.now()).toBeLessThanOrEqual(PERIOD);
     expect(response.body.subscription.expiresAt).toMatch(/-05:00$/);
     const payment = await ctx.prisma.payment.findFirstOrThrow({ where: { businessId: owner.id } });
-    expect(payment).toMatchObject({ purpose: 'SUBSCRIPTION', planId: 2, reservationId: null, amount: 39900 });
+    expect(payment).toMatchObject({ purpose: 'SUBSCRIPTION', planId: 2, reservationId: null, amount: 76900 });
   });
 
   it('FAIL: 402 y el plan no cambia', async () => {
@@ -92,7 +92,7 @@ describe('Suscripción', () => {
     const owner = await business();
     const response = await change(owner.accessToken, { planId: 3, simulateResult: 'TIMEOUT' });
     expect(response.status).toBe(202);
-    expect(response.body.payment).toMatchObject({ status: 'PENDING', amount: 89900 });
+    expect(response.body.payment).toMatchObject({ status: 'PENDING', amount: 172900 });
     expect(response.body.subscription.plan.code).toBe('FREE');
     expect((await dbBusiness(owner.id)).plan.code).toBe('FREE');
 

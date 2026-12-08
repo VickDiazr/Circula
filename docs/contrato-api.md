@@ -56,8 +56,8 @@ Estos valores van en la configuración del servidor, no en el código.
 | PAYMENT_GATEWAY_TIMEOUT | 15 s | Confirmado (RNF 29) | Espera máxima a la pasarela |
 | SIGNED_URL_TTL | 15 min | Propuesta | Vigencia de las URLs firmadas de las fotos |
 | SUBSCRIPTION_PERIOD | 30 días | Propuesta | Duración de un plan pagado |
-| COMMISSION_RATE | Entre 5 % y 10 % según el informe del Hito 2 | Por definir | Comisión sobre el alquiler cuando el dueño es BUSINESS |
-| SERVICE_FEE_RATE | 0 mientras no se decida | Por definir | Tarifa de servicio sobre el alquiler |
+| COMMISSION_RATE | 8 % | Confirmado (8 dic) | Comisión sobre el alquiler cuando el dueño es BUSINESS |
+| SERVICE_FEE_RATE | 6 % | Confirmado (8 dic) | Tarifa de servicio sobre el alquiler; cubre el costo de la pasarela y la paga quien alquila |
 | POLICY_RATE | 10 % (prototipo) | Propuesta | Costo de la póliza simulada sobre el alquiler |
 | SHIPPING_FLAT_FEE | 0 mientras se define | Por definir | Costo fijo del envío simulado; el aliado logístico está fuera del MVP |
 
@@ -448,8 +448,8 @@ Las zonas son las 20 localidades de Bogotá (propuesta).
 ```json
 [
   { "id": 1, "code": "FREE", "name": "Gratuito", "priceMonthly": 0, "maxActiveListings": 1 },
-  { "id": 2, "code": "INICIAL", "name": "Inicial", "priceMonthly": 39900, "maxActiveListings": 5 },
-  { "id": 3, "code": "AVANZADO", "name": "Avanzado", "priceMonthly": 89900, "maxActiveListings": null }
+  { "id": 2, "code": "INICIAL", "name": "Inicial", "priceMonthly": 76900, "maxActiveListings": 5 },
+  { "id": 3, "code": "AVANZADO", "name": "Avanzado", "priceMonthly": 172900, "maxActiveListings": null }
 ]
 ```
 
@@ -841,7 +841,7 @@ Respuesta 200:
 
 ```json
 {
-  "plan": { "id": 3, "code": "AVANZADO", "name": "Avanzado", "priceMonthly": 89900, "maxActiveListings": null },
+  "plan": { "id": 3, "code": "AVANZADO", "name": "Avanzado", "priceMonthly": 172900, "maxActiveListings": null },
   "expiresAt": "2027-01-05T10:00:00-05:00",
   "activeListings": 4
 }
@@ -865,9 +865,9 @@ Las respuestas siguen el mismo patrón de la ruta 23:
 
 ```json
 {
-  "payment": { "id": 40, "status": "APPROVED", "amount": 89900 },
+  "payment": { "id": 40, "status": "APPROVED", "amount": 172900 },
   "subscription": {
-    "plan": { "id": 3, "code": "AVANZADO", "name": "Avanzado", "priceMonthly": 89900, "maxActiveListings": null },
+    "plan": { "id": 3, "code": "AVANZADO", "name": "Avanzado", "priceMonthly": 172900, "maxActiveListings": null },
     "expiresAt": "2027-01-05T10:00:00-05:00",
     "activeListings": 4
   }
@@ -989,7 +989,7 @@ Esas 48 horas son la ventana para reportar daño o no devolución. Todas las tra
 
 ## 10. Pendiente de definir con el equipo
 
-- Valores de COMMISSION_RATE, SERVICE_FEE_RATE, POLICY_RATE y SHIPPING_FLAT_FEE.
+- Valores de POLICY_RATE y SHIPPING_FLAT_FEE.
 - Confirmar los plazos propuestos (24 h, 24 h y 48 h).
 - Política de cancelación después de pagar.
 - Rutas del moderador (fuera del MVP).

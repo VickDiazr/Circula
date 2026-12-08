@@ -31,8 +31,8 @@ const ZONES = [
 
 const PLANS = [
   { code: 'FREE', name: 'Gratuito', priceMonthly: 0, maxActiveListings: 1 },
-  { code: 'INICIAL', name: 'Inicial', priceMonthly: 39900, maxActiveListings: 5 },
-  { code: 'AVANZADO', name: 'Avanzado', priceMonthly: 89900, maxActiveListings: null },
+  { code: 'INICIAL', name: 'Inicial', priceMonthly: 76900, maxActiveListings: 5 },
+  { code: 'AVANZADO', name: 'Avanzado', priceMonthly: 172900, maxActiveListings: null },
 ];
 
 async function main() {

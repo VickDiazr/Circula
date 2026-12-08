@@ -7,7 +7,7 @@ services:
     plan: free
     region: virginia
     buildCommand: npm ci --include=dev && npm run build
-    startCommand: npx prisma migrate deploy && npm run db:seed && npm start
+    startCommand: npx prisma migrate deploy && npm run db:seed && npm run db:demo -- --si-falta && npm start
     autoDeployTrigger: commit
     envVars:
       - key: NODE_VERSION
@@ -20,6 +20,14 @@ services:
         generateValue: true
       - key: WEBHOOK_SECRET
         generateValue: true
+      - key: DEMO_DATA
+        value: "true"
+      - key: DEMO_PASSWORD
+        sync: false
+      - key: COMMISSION_RATE
+        value: "0.08"
+      - key: SERVICE_FEE_RATE
+        value: "0.06"
       - key: MAIL_DRIVER
         value: console
       - key: PUBLIC_BASE_URL
