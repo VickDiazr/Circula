@@ -1,17 +1,17 @@
-// HU 33 y 55: Planes de la empresa. Muestra el plan actual y deja cambiarlo o renovarlo (pago simulado).
-// Si el pago falla se puede reintentar; si el banco no responde, el plan no cambia hasta que llegue la respuesta.
+// HU 33 y 55: Planes de la empresa. Muestra el plan actual y deja cambiarlo o renovarlo.
+// Los planes pagos se pagan en su propia pantalla (pago-plan), con el mismo pago simulado de un alquiler.
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { mensajeDeError } from '@/api/errores';
 import * as planes from '@/api/planes';
-import { Plan, ResultadoSimulado } from '@/api/tipos';
+import { Plan } from '@/api/tipos';
 import Aviso from '@/componentes/base/Aviso';
 import Boton from '@/componentes/base/Boton';
 import Dialogo from '@/componentes/base/Dialogo';
 import EstadoPantalla from '@/componentes/base/EstadoPantalla';
 import Icono from '@/componentes/base/Icono';
 import Insignia from '@/componentes/base/Insignia';
-import Segmentos from '@/componentes/base/Segmentos';
 import Tarjeta from '@/componentes/base/Tarjeta';
 import Texto from '@/componentes/base/Texto';
 import Contenedor from '@/componentes/estructura/Contenedor';
@@ -40,29 +40,31 @@ function beneficios(lista: Plan[], i: number) {
 
 export default function Planes() {
   const { esTablet } = useTamano();
-  const { datos, cargando, error, recargar } = useCarga(cargarTodo);
-  const [elegido, setElegido] = useState<Plan | null>(null);
+  // Recarga al volver de pagar un plan
+  const { datos, cargando, error, recargar } = useCarga(cargarTodo, true);
+  const [gratuito, setGratuito] = useState<Plan | null>(null);
   const [cambiando, setCambiando] = useState(false);
-  const [aviso, setAviso] = useState<{ tipo: 'error' | 'exito' | 'info'; texto: string } | null>(null);
-  const [simulado, setSimulado] = useState<ResultadoSimulado>('APPROVE');
+  const [aviso, setAviso] = useState<{ tipo: 'error' | 'exito'; texto: string } | null>(null);
 
-  async function cambiar() {
-    if (!elegido) return;
+  // Los planes pagos van a su pantalla de pago; el gratuito solo se confirma
+  function elegir(p: Plan) {
+    setAviso(null);
+    if (p.priceMonthly > 0) router.push(`/pago-plan/${p.id}`);
+    else setGratuito(p);
+  }
+
+  async function pasarAGratuito() {
+    if (!gratuito) return;
     setCambiando(true);
     try {
-      const r = await planes.cambiar(elegido.id, simulado);
-      if (r.payment?.status === 'PENDING') {
-        setAviso({ tipo: 'info', texto: 'El banco no respondió a tiempo. Tu plan cambia cuando llegue la respuesta; no se cobra dos veces.' });
-      } else {
-        setAviso({ tipo: 'exito', texto: `Ahora tienes el plan ${r.subscription.plan.name}.` });
-      }
+      const r = await planes.cambiar(gratuito.id);
+      setAviso({ tipo: 'exito', texto: `Ahora tienes el plan ${r.subscription.plan.name}.` });
       recargar();
     } catch (e) {
-      // Si el pago se rechaza, el plan no cambia y se puede volver a intentar
       setAviso({ tipo: 'error', texto: mensajeDeError(e) });
     }
     setCambiando(false);
-    setElegido(null);
+    setGratuito(null);
   }
 
   if (cargando && !datos) return <Contenedor titulo="Planes"><EstadoPantalla tipo="cargando" /></Contenedor>;
@@ -77,14 +79,9 @@ export default function Planes() {
       <Texto color="ink2">
         Usas {actual.activeListings}
         {actual.plan.maxActiveListings === null ? '' : ` de ${actual.plan.maxActiveListings}`} publicaciones activas
-        {actual.expiresAt ? ` y tu plan vence el ${formatearFecha(actual.expiresAt)}.` : '.'} Los precios son de ejemplo y el pago es simulado.
+        {actual.expiresAt ? ` y tu plan vence el ${formatearFecha(actual.expiresAt)}.` : '.'} El pago es de prueba: no se cobra nada.
       </Texto>
       {aviso && <Aviso tipo={aviso.tipo} texto={aviso.texto} />}
-      <View style={estilos.prueba}>
-        <Texto variante="etiqueta-campo">Resultado del pago de prueba</Texto>
-        <Segmentos opciones={[{ valor: 'APPROVE', texto: 'Aprobado' }, { valor: 'FAIL', texto: 'Rechazado' }, { valor: 'TIMEOUT', texto: 'Sin respuesta' }]}
-          valor={simulado} onCambiar={setSimulado} />
-      </View>
 
       <View style={[estilos.planes, esTablet && estilos.planesTablet]}>
         {lista.map((p, i) => {
@@ -105,26 +102,21 @@ export default function Planes() {
                   <Texto style={estilos.flex}>{b}</Texto>
                 </View>
               ))}
-              {!esActual && <Boton texto="Elegir este plan" onPress={() => setElegido(p)} />}
-              {esActual && p.priceMonthly > 0 && <Boton texto="Renovar por 30 días" variante="secundario" onPress={() => setElegido(p)} />}
+              {!esActual && <Boton texto="Elegir este plan" onPress={() => elegir(p)} />}
+              {esActual && p.priceMonthly > 0 && <Boton texto="Renovar por 30 días" variante="secundario" onPress={() => elegir(p)} />}
             </Tarjeta>
           );
         })}
       </View>
 
       <Dialogo
-        visible={!!elegido}
-        titulo={elegido?.id === actual.plan.id ? `¿Renovar el plan ${elegido?.name}?` : `¿Cambiar al plan ${elegido?.name}?`}
-        mensaje={
-          elegido
-            ? `${limiteTexto(elegido)}. ` +
-              (elegido.priceMonthly > 0 ? `Se cobra ${formatearPrecio(elegido.priceMonthly)} por 30 días (pago simulado).` : 'No tiene costo.')
-            : ''
-        }
-        textoConfirmar={elegido?.id === actual.plan.id ? 'Renovar' : 'Cambiar plan'}
+        visible={!!gratuito}
+        titulo={`¿Cambiar al plan ${gratuito?.name}?`}
+        mensaje={gratuito ? `${limiteTexto(gratuito)}. No tiene costo.` : ''}
+        textoConfirmar="Cambiar plan"
         cargando={cambiando}
-        onConfirmar={cambiar}
-        onCancelar={() => setElegido(null)}
+        onConfirmar={pasarAGratuito}
+        onCancelar={() => setGratuito(null)}
       />
     </Contenedor>
   );
@@ -136,5 +128,4 @@ const estilos = StyleSheet.create({
   flex: { flex: 1 },
   fila: { flexDirection: 'row', alignItems: 'center', gap: espacio[2] },
   beneficio: { flexDirection: 'row', gap: espacio[2], alignItems: 'flex-start' },
-  prueba: { gap: espacio[2] },
 });

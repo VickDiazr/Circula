@@ -1,5 +1,4 @@
-// HU 11: Pagar un alquiler aceptado. El pago es simulado:
-// con tarjeta de prueba, una que termina en 0000 se rechaza, en 1111 el banco no responde y cualquier otra se aprueba.
+// HU 11: Pagar un alquiler aceptado. El pago es simulado (ver useMetodoPago).
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -8,21 +7,17 @@ import * as solicitudes from '@/api/solicitudes';
 import { Pago as DatosPago, Reservation } from '@/api/tipos';
 import Aviso from '@/componentes/base/Aviso';
 import Boton from '@/componentes/base/Boton';
-import Campo from '@/componentes/base/Campo';
 import EstadoPantalla from '@/componentes/base/EstadoPantalla';
 import Miniatura from '@/componentes/base/Miniatura';
-import OpcionTarjeta from '@/componentes/base/OpcionTarjeta';
 import Resultado from '@/componentes/base/Resultado';
 import Tarjeta from '@/componentes/base/Tarjeta';
 import Texto from '@/componentes/base/Texto';
 import Contenedor from '@/componentes/estructura/Contenedor';
+import { useMetodoPago } from '@/componentes/pagos/useMetodoPago';
 import { espacio } from '@/tema/tema';
 import { useTema } from '@/tema/TemaContexto';
 import { formatearFecha, formatearPrecio } from '@/utilidades/formato';
 import { useCarga } from '@/utilidades/useCarga';
-import * as validar from '@/utilidades/validaciones';
-
-type Metodo = 'tarjeta' | 'transferencia';
 
 function Linea({ nombre, detalle, valor }: { nombre: string; detalle?: string; valor: string }) {
   return (
@@ -36,49 +31,23 @@ function Linea({ nombre, detalle, valor }: { nombre: string; detalle?: string; v
   );
 }
 
-// "4242424242424242" -> "4242 4242 4242 4242"
-const agrupar = (t: string) => t.replace(/\D/g, '').slice(0, 19).replace(/(\d{4})(?=\d)/g, '$1 ');
-
-// "1230" -> "12/30"
-function formatoVence(t: string) {
-  const n = t.replace(/\D/g, '').slice(0, 4);
-  return n.length > 2 ? `${n.slice(0, 2)}/${n.slice(2)}` : n;
-}
-
 export default function Pago() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colores } = useTema();
   const pedir = useCallback(() => solicitudes.ver(Number(id)), [id]);
   const { datos: s, cargando, error, recargar } = useCarga(pedir);
-  const [metodo, setMetodo] = useState<Metodo>('tarjeta');
-  const [tarjeta, setTarjeta] = useState({ numero: '', nombre: '', vence: '', cvv: '' });
-  const [errores, setErrores] = useState<Record<string, string>>({});
+  const metodoPago = useMetodoPago();
   const [pagando, setPagando] = useState(false);
   const [errorPago, setErrorPago] = useState('');
   const [rechazado, setRechazado] = useState('');
   const [pagada, setPagada] = useState<{ payment: DatosPago; reservation: Reservation } | null>(null);
 
-  const cambiar = (campo: keyof typeof tarjeta, formato?: (t: string) => string) => (valor: string) => {
-    setTarjeta({ ...tarjeta, [campo]: formato ? formato(valor) : valor });
-    if (errores[campo]) setErrores({ ...errores, [campo]: '' });
-  };
-
   async function pagar() {
     if (!s) return;
     setErrorPago('');
-    if (metodo === 'tarjeta') {
-      const e = {
-        numero: validar.numeroTarjeta(tarjeta.numero),
-        nombre: validar.requerido(tarjeta.nombre, 'el nombre como aparece en la tarjeta'),
-        vence: validar.vencimiento(tarjeta.vence),
-        cvv: validar.cvv(tarjeta.cvv),
-      };
-      setErrores(e);
-      if (!validar.sinErrores(e)) return;
-    }
+    const resultado = metodoPago.resultado();
+    if (!resultado) return;
     setPagando(true);
-    // La transferencia simulada siempre se aprueba
-    const resultado = metodo === 'tarjeta' ? validar.resultadoTarjeta(tarjeta.numero) : 'APPROVE';
     try {
       setPagada(await solicitudes.pagar(s.id, resultado));
     } catch (err) {
@@ -170,41 +139,7 @@ export default function Pago() {
         </View>
       </Tarjeta>
 
-      {yaNoSePaga ? (
-        <Aviso tipo="info" texto="Esta solicitud ya no está pendiente de pago." />
-      ) : (
-        <>
-          <Texto variante="titulo-2" accessibilityRole="header">Método de pago</Texto>
-          <View style={estilos.metodos} accessibilityRole="radiogroup" accessibilityLabel="Método de pago">
-            <OpcionTarjeta titulo="Tarjeta de crédito o débito" icono="card-outline" seleccionada={metodo === 'tarjeta'}
-              onPress={() => setMetodo('tarjeta')} />
-            <OpcionTarjeta titulo="Transferencia bancaria" icono="business-outline" seleccionada={metodo === 'transferencia'}
-              onPress={() => setMetodo('transferencia')} />
-          </View>
-
-          {metodo === 'tarjeta' ? (
-            <>
-              <Campo etiqueta="Número de la tarjeta" value={tarjeta.numero} onChangeText={cambiar('numero', agrupar)}
-                error={errores.numero} keyboardType="number-pad" placeholder="4242 4242 4242 4242" autoComplete="cc-number" />
-              <Campo etiqueta="Nombre en la tarjeta" value={tarjeta.nombre} onChangeText={cambiar('nombre')}
-                error={errores.nombre} placeholder="Como aparece en la tarjeta" autoComplete="cc-name" />
-              <View style={estilos.dos}>
-                <View style={estilos.flex}>
-                  <Campo etiqueta="Vence" value={tarjeta.vence} onChangeText={cambiar('vence', formatoVence)}
-                    error={errores.vence} keyboardType="number-pad" placeholder="MM/AA" />
-                </View>
-                <View style={estilos.flex}>
-                  <Campo etiqueta="Código de seguridad" value={tarjeta.cvv} onChangeText={cambiar('cvv')}
-                    error={errores.cvv} keyboardType="number-pad" placeholder="123" maxLength={4} secureTextEntry />
-                </View>
-              </View>
-              <Aviso tipo="info" texto="Pago de prueba: no se cobra nada. Una tarjeta que termina en 0000 se rechaza, una en 1111 simula que el banco no responde y cualquier otra se aprueba." />
-            </>
-          ) : (
-            <Aviso tipo="info" texto="Transferencia de prueba: no se cobra nada y el pago se aprueba al confirmar." />
-          )}
-        </>
-      )}
+      {yaNoSePaga ? <Aviso tipo="info" texto="Esta solicitud ya no está pendiente de pago." /> : metodoPago.vista}
     </Contenedor>
   );
 }
@@ -215,6 +150,4 @@ const estilos = StyleSheet.create({
   separador: { height: 1 },
   punteado: { borderTopWidth: 1.5, borderStyle: 'dashed' },
   linea: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: espacio[3] },
-  metodos: { gap: espacio[3] },
-  dos: { flexDirection: 'row', gap: espacio[3] },
 });
