@@ -67,6 +67,21 @@ test('HU 11: un pago rechazado se puede reintentar y aprobar', async () => {
   expect(await screen.findByText('Pago aprobado')).toBeTruthy();
 });
 
+test('HU 33: pagar un plan con tarjeta; si se rechaza se reintenta', async () => {
+  await abrir('/pago-plan/3', 'empresa@circula.co');
+  await escribir('Número de la tarjeta', '4242424242420000');
+  await escribir('Nombre en la tarjeta', 'Alquileres El Roble');
+  await escribir('Vence', '1230');
+  await escribir('Código de seguridad', '123');
+  await tocar('Pagar $172.900');
+  expect(await screen.findByText('Pago rechazado')).toBeTruthy();
+
+  await tocar('Intentar de nuevo');
+  await escribir('Número de la tarjeta', '4242424242424242');
+  await tocar('Pagar $172.900');
+  expect(await screen.findByText(/Ahora tienes el plan Avanzado/)).toBeTruthy();
+});
+
 // Va al final: después de buscar, el enrutador de pruebas deja en blanco la siguiente pantalla con sesión
 test('HU 8: buscar "carpa" en Explorar deja solo la carpa', async () => {
   await abrir('/', 'persona@circula.co');

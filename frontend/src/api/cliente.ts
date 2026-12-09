@@ -33,7 +33,7 @@ async function enviar(metodo: string, ruta: string, op: Opciones) {
 }
 
 // Pide un token nuevo con el refreshToken; devuelve false si no se pudo
-async function renovarToken() {
+async function renovar() {
   const refreshToken = obtenerSesion()?.refreshToken;
   if (!refreshToken) return false;
   const res = await fetch(URL_API + '/auth/refresh', {
@@ -45,6 +45,15 @@ async function renovarToken() {
   const datos = await res.json();
   actualizarToken(datos.accessToken, datos.refreshToken);
   return true;
+}
+
+let renovando: Promise<boolean> | null = null;
+
+function renovarToken() {
+  renovando ??= renovar().finally(() => {
+    renovando = null;
+  });
+  return renovando;
 }
 
 export async function pedir<T>(metodo: string, ruta: string, op: Opciones = {}): Promise<T> {
