@@ -18,7 +18,7 @@ import TarjetaSolicitud from '@/componentes/solicitudes/TarjetaSolicitud';
 import { useSesion } from '@/sesion/SesionContexto';
 import { espacio } from '@/tema/tema';
 import { useTema } from '@/tema/TemaContexto';
-import { enHistorial } from '@/utilidades/estadosSolicitud';
+import { contarPorLado, enHistorial } from '@/utilidades/estadosSolicitud';
 import { useCarga } from '@/utilidades/useCarga';
 
 async function cargarTodo() {
@@ -37,7 +37,7 @@ export default function Panel() {
   else if (error && !datos) contenido = <EstadoPantalla tipo="error" mensaje={error} onReintentar={recargar} />;
   else if (datos && perfil) {
     const { recibidas, suscripcion, lista } = datos;
-    const porResponder = recibidas.filter((s) => s.status === 'PENDING').length;
+    const porResponder = contarPorLado(recibidas, 'recibida');
     const enCurso = recibidas.filter((s) => s.status !== 'PENDING' && !enHistorial(s.status));
     const limite = suscripcion.plan.maxActiveListings;
     // Siguiente plan con más publicaciones, para invitar a mejorar
@@ -45,6 +45,7 @@ export default function Panel() {
 
     contenido = (
       <>
+        <Boton texto="Actualizar" variante="texto" pequeno onPress={recargar} cargando={cargando} style={estilos.actualizar} />
         <Tarjeta style={estilos.fila}>
           <Avatar nombre={perfil.name} negocio />
           <View style={estilos.flex}>
@@ -62,7 +63,7 @@ export default function Panel() {
           <View style={estilos.titulo}>
             <Icono nombre="file-tray-outline" tam={24} />
             <Texto variante="titulo-2">
-              {porResponder === 0 ? 'Sin solicitudes por responder' : porResponder === 1 ? '1 solicitud por responder' : `${porResponder} solicitudes por responder`}
+              {porResponder === 0 ? 'Sin solicitudes por responder' : porResponder === 1 ? '1 solicitud espera una acción tuya' : `${porResponder} solicitudes esperan una acción tuya`}
             </Texto>
           </View>
           <Texto color="ink2">
@@ -112,6 +113,7 @@ export default function Panel() {
 }
 
 const estilos = StyleSheet.create({
+  actualizar: { alignSelf: 'flex-end' },
   fila: { flexDirection: 'row', alignItems: 'center', gap: espacio[3] },
   flex: { flex: 1 },
   verificado: { flexDirection: 'row', alignItems: 'center', gap: 4 },

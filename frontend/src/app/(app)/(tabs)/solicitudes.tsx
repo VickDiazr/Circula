@@ -1,10 +1,11 @@
 // Solicitudes recibidas (HU 10) y enviadas (HU 51).
 // Celular: la lista y el seguimiento en otra pantalla. Tablet: lista y seguimiento lado a lado.
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import * as solicitudes from '@/api/solicitudes';
 import { Reservation } from '@/api/tipos';
+import Boton from '@/componentes/base/Boton';
 import EstadoPantalla from '@/componentes/base/EstadoPantalla';
 import Segmentos from '@/componentes/base/Segmentos';
 import Contenedor from '@/componentes/estructura/Contenedor';
@@ -15,7 +16,7 @@ import TarjetaSolicitud from '@/componentes/solicitudes/TarjetaSolicitud';
 import { useSesion } from '@/sesion/SesionContexto';
 import { espacio } from '@/tema/tema';
 import { useTema } from '@/tema/TemaContexto';
-import { enHistorial, Lado, ordenarSolicitudes } from '@/utilidades/estadosSolicitud';
+import { contarPorLado, enHistorial, Lado, ordenarSolicitudes } from '@/utilidades/estadosSolicitud';
 import { useCarga } from '@/utilidades/useCarga';
 
 type Filtro = 'responder' | 'curso' | 'historial';
@@ -39,14 +40,29 @@ export default function Solicitudes() {
   const { ladoALado } = useTamano();
   const esPersona = perfil?.role === 'PERSON';
   const [lado, setLado] = useState<Lado>(esPersona ? 'enviada' : 'recibida');
-  const [filtro, setFiltro] = useState<Filtro>(esPersona ? 'curso' : 'responder');
+  const { filtro: filtroUrl } = useLocalSearchParams<{ filtro?: string }>();
+  const [filtro, setFiltro] = useState<Filtro>(filtroUrl === 'historial' ? 'historial' : esPersona ? 'curso' : 'responder');
   const [elegida, setElegida] = useState<number | null>(null);
   const { datos, cargando, error, recargar } = useCarga(cargarTodo, true);
+
+  const [urlVista, setUrlVista] = useState(filtroUrl);
+  if (filtroUrl !== urlVista) {
+    setUrlVista(filtroUrl);
+    if (filtroUrl === 'historial') {
+      setLado('enviada');
+      setFiltro('historial');
+      setElegida(null);
+    }
+  }
+  useEffect(() => {
+    if (filtroUrl) router.setParams({ filtro: undefined });
+  }, [filtroUrl]);
 
   const todas = lado === 'enviada' ? datos?.enviadas ?? [] : datos?.recibidas ?? [];
   const lista = ordenarSolicitudes(filtrar(todas, filtro, lado), lado);
   const actual = lista.find((s) => s.id === elegida) ?? null;
-  const porResponder = (datos?.recibidas ?? []).filter((s) => s.status === 'PENDING').length;
+  const porEnviadas = contarPorLado(datos?.enviadas ?? [], 'enviada');
+  const porRecibidas = contarPorLado(datos?.recibidas ?? [], 'recibida');
 
   // En recibidas primero va lo que está por responder
   function cambiarLado(nuevo: Lado) {
@@ -96,10 +112,11 @@ export default function Solicitudes() {
     <Contenedor enPestana titulo={esPersona ? 'Mis solicitudes' : 'Solicitudes'} volver={false} ancho="amplio"
       desplazable={false} style={{ padding: 0, gap: 0, maxWidth: undefined }}>
       <View style={estilos.cabecera}>
+        <Boton texto="Actualizar" variante="texto" pequeno onPress={recargar} cargando={cargando && !!datos} style={estilos.actualizar} />
         {esPersona && (
           <Segmentos subrayado valor={lado} onCambiar={cambiarLado} opciones={[
-            { valor: 'enviada', texto: 'Enviadas' },
-            { valor: 'recibida', texto: porResponder ? `Recibidas (${porResponder})` : 'Recibidas' },
+            { valor: 'enviada', texto: porEnviadas ? `Enviadas (${porEnviadas})` : 'Enviadas' },
+            { valor: 'recibida', texto: porRecibidas ? `Recibidas (${porRecibidas})` : 'Recibidas' },
           ]} />
         )}
         <Segmentos valor={filtro} onCambiar={(f) => { setFiltro(f); setElegida(null); }} opciones={filtros} />
@@ -116,5 +133,6 @@ export default function Solicitudes() {
 
 const estilos = StyleSheet.create({
   cabecera: { gap: espacio[4], paddingHorizontal: espacio[4], paddingTop: espacio[2], paddingBottom: espacio[2] },
+  actualizar: { alignSelf: 'flex-end' },
   lista: { padding: espacio[4], gap: espacio[3], flexGrow: 1 },
 });

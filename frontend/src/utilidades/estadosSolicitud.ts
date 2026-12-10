@@ -42,10 +42,12 @@ export function ordenarSolicitudes<T extends { id: number; status: EstadoReserva
 }
 
 // Solicitudes que esperan algo de ti (pagar, confirmar que recibiste, responder, confirmar la devolución)
+export function contarPorLado(lista: { status: EstadoReservation }[], lado: Lado) {
+  return lista.filter((s) => etiquetaSolicitud(s.status, lado).tipo === 'actuar').length;
+}
+
 export function contarPendientes(enviadas: { status: EstadoReservation }[], recibidas: { status: EstadoReservation }[]) {
-  const urgentes = (lista: { status: EstadoReservation }[], lado: Lado) =>
-    lista.filter((s) => etiquetaSolicitud(s.status, lado).tipo === 'actuar').length;
-  return urgentes(enviadas, 'enviada') + urgentes(recibidas, 'recibida');
+  return contarPorLado(enviadas, 'enviada') + contarPorLado(recibidas, 'recibida');
 }
 
 // Terminadas o cerradas van al historial; el resto está en curso
@@ -80,7 +82,7 @@ export function siguienteAccion(s: { status: EstadoReservation; startDate: strin
     case 'DELIVERED':
       return tuya ? `Devuélvelo el ${formatearFecha(s.endDate)}` : 'Confirma cuando te lo devuelvan';
     case 'RETURNED':
-      return tuya ? 'Lo devolviste. El alquiler se cierra en 48 horas' : 'Revisa el objeto: tienes 48 horas para reportar daños';
+      return tuya ? 'Lo devolviste. Si nadie reporta un problema, el alquiler se cierra 48 horas después del día de fin' : 'Revisa el objeto: puedes reportar daños hasta 48 horas después del día de fin';
     case 'COMPLETED':
       return 'Alquiler terminado';
     case 'REJECTED':
