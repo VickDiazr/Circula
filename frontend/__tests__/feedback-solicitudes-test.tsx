@@ -40,6 +40,11 @@ test('el seguimiento de una solicitud pagada explica cómo funciona la devoluci�
   expect(await screen.findByText('Cómo funciona la devolución')).toBeTruthy();
 });
 
+test('solicitar muestra que no hay depósito aunque no se hayan elegido fechas', async () => {
+  await abrir('/solicitar/1', 'persona@circula.co');
+  expect(await screen.findByText(/No hay depósito. Solo pagas si el dueño acepta tu solicitud./)).toBeTruthy();
+});
+
 test('tocar "Alquileres completados" abre Solicitudes en el Historial', async () => {
   await abrir('/perfil', 'persona@circula.co');
   fireEvent.press(await screen.findByRole('button', { name: /Alquileres completados/ }));

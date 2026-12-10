@@ -145,6 +145,7 @@ export default function Solicitar() {
           </Tarjeta>
         </>
       )}
+      <Aviso tipo="info" texto="No hay depósito. Solo pagas si el dueño acepta tu solicitud." />
     </Contenedor>
   );
 }
