@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { act } from 'react';
-import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import * as auth from '@/api/auth';
 import { configMock, reiniciarMock } from '@/api/mock/servidor';
 
@@ -33,4 +33,12 @@ test('después de pagar, "Ver seguimiento" termina en la pestaña Solicitudes', 
   await tocar('Ver seguimiento');
   expect(await screen.findByText('Mis solicitudes')).toBeTruthy();
   expect(screen).toHavePathname('/solicitudes');
+});
+
+test('tocar "Alquileres completados" abre Solicitudes en el Historial', async () => {
+  await abrir('/perfil', 'persona@circula.co');
+  fireEvent.press(await screen.findByRole('button', { name: /Alquileres completados/ }));
+  expect(await screen.findByText('Mis solicitudes')).toBeTruthy();
+  expect(screen).toHavePathname('/solicitudes');
+  expect(screen.getByRole('tab', { name: 'Historial' }).props.accessibilityState?.selected).toBe(true);
 });

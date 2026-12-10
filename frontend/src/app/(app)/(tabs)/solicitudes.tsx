@@ -1,7 +1,7 @@
 // Solicitudes recibidas (HU 10) y enviadas (HU 51).
 // Celular: la lista y el seguimiento en otra pantalla. Tablet: lista y seguimiento lado a lado.
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import * as solicitudes from '@/api/solicitudes';
 import { Reservation } from '@/api/tipos';
@@ -41,8 +41,18 @@ export default function Solicitudes() {
   const esPersona = perfil?.role === 'PERSON';
   const [lado, setLado] = useState<Lado>(esPersona ? 'enviada' : 'recibida');
   const [filtro, setFiltro] = useState<Filtro>(esPersona ? 'curso' : 'responder');
+  const { filtro: filtroUrl } = useLocalSearchParams<{ filtro?: string }>();
   const [elegida, setElegida] = useState<number | null>(null);
   const { datos, cargando, error, recargar } = useCarga(cargarTodo, true);
+
+  useEffect(() => {
+    if (filtroUrl === 'historial') {
+      setLado('enviada');
+      setFiltro('historial');
+      setElegida(null);
+      router.setParams({ filtro: undefined });
+    }
+  }, [filtroUrl]);
 
   const todas = lado === 'enviada' ? datos?.enviadas ?? [] : datos?.recibidas ?? [];
   const lista = ordenarSolicitudes(filtrar(todas, filtro, lado), lado);
