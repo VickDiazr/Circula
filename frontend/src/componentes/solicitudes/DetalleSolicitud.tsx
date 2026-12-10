@@ -181,6 +181,17 @@ export default function DetalleSolicitud({ solicitud: s, lado, onCambio, enPanta
           {!!s.pickupAddress && <Linea nombre="Dirección para recoger" valor={s.pickupAddress} />}
         </Tarjeta>
 
+        {(s.status === 'PAID' || s.status === 'DELIVERED' || s.status === 'RETURNED') && (
+          <>
+            <Texto variante="titulo-2" accessibilityRole="header">Cómo funciona la devolución</Texto>
+            <Tarjeta>
+              <Texto>{tuya ? 'Devuelve el objeto al dueño en la fecha de fin acordada.' : 'Cuando recibas el objeto, confirma la devolución en la app.'}</Texto>
+              <Texto>Si el objeto no se devuelve o llega con daños, el dueño puede reportarlo hasta 48 horas después del día de fin.</Texto>
+              <Texto>Si nadie reporta un problema, el alquiler se cierra solo 48 horas después del día de fin.</Texto>
+            </Tarjeta>
+          </>
+        )}
+
         <Texto variante="titulo-2" accessibilityRole="header">Avance</Texto>
         <Tarjeta><LineaTiempo pasos={pasosDe(s)} /></Tarjeta>
 

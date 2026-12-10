@@ -35,6 +35,11 @@ test('después de pagar, "Ver seguimiento" termina en la pestaña Solicitudes', 
   expect(screen).toHavePathname('/solicitudes');
 });
 
+test('el seguimiento de una solicitud pagada explica cómo funciona la devolución', async () => {
+  await abrir('/solicitud/5?lado=enviada', 'persona@circula.co');
+  expect(await screen.findByText('Cómo funciona la devolución')).toBeTruthy();
+});
+
 test('tocar "Alquileres completados" abre Solicitudes en el Historial', async () => {
   await abrir('/perfil', 'persona@circula.co');
   fireEvent.press(await screen.findByRole('button', { name: /Alquileres completados/ }));

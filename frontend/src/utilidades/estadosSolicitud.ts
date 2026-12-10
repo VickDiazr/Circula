@@ -82,7 +82,7 @@ export function siguienteAccion(s: { status: EstadoReservation; startDate: strin
     case 'DELIVERED':
       return tuya ? `Devuélvelo el ${formatearFecha(s.endDate)}` : 'Confirma cuando te lo devuelvan';
     case 'RETURNED':
-      return tuya ? 'Lo devolviste. El alquiler se cierra en 48 horas' : 'Revisa el objeto: tienes 48 horas para reportar daños';
+      return tuya ? 'Lo devolviste. Si nadie reporta un problema, el alquiler se cierra 48 horas después del día de fin' : 'Revisa el objeto: puedes reportar daños hasta 48 horas después del día de fin';
     case 'COMPLETED':
       return 'Alquiler terminado';
     case 'REJECTED':
