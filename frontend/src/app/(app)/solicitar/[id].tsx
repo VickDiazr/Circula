@@ -35,6 +35,11 @@ function Linea({ nombre, detalle, valor, fuerte }: { nombre: string; detalle?: s
   );
 }
 
+function verSolicitudes() {
+  router.dismissAll();
+  router.navigate('/solicitudes');
+}
+
 export default function Solicitar() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const pedir = useCallback(() => publicaciones.ver(Number(id)), [id]);
@@ -80,7 +85,7 @@ export default function Solicitar() {
         mensaje={`Pediste ${p.title} del ${formatearFecha(desde)} al ${formatearFecha(hasta)}. Te avisamos cuando ${p.owner.name} responda (tiene 24 horas); pagas solo si te aceptan.`}
         acciones={
           <>
-            <Boton texto="Ver mis solicitudes" onPress={() => router.dismissTo('/solicitudes')} />
+            <Boton texto="Ver mis solicitudes" onPress={verSolicitudes} />
             <Boton texto="Seguir explorando" variante="texto" onPress={() => router.dismissTo('/')} />
           </>
         } />

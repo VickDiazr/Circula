@@ -32,6 +32,11 @@ function Linea({ nombre, detalle, valor }: { nombre: string; detalle?: string; v
   );
 }
 
+function verSolicitudes() {
+  router.dismissAll();
+  router.navigate('/solicitudes');
+}
+
 export default function Pago() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colores } = useTema();
@@ -76,7 +81,7 @@ export default function Pago() {
         acciones={
           <>
             <Boton texto="Intentar de nuevo" onPress={() => { setPagada(null); recargar(); }} />
-            <Boton texto="Ver seguimiento" variante="texto" onPress={() => router.dismissTo('/solicitudes')} />
+            <Boton texto="Ver seguimiento" variante="texto" onPress={verSolicitudes} />
           </>
         } />
     );
@@ -87,7 +92,7 @@ export default function Pago() {
     return (
       <Resultado titulo="Pago aprobado"
         mensaje={`Pagaste ${formatearPrecio(pagada.payment.amount)} por ${r.listing.title}. Las fechas quedaron reservadas.`}
-        acciones={<Boton texto="Ver seguimiento" onPress={() => router.dismissTo('/solicitudes')} />}>
+        acciones={<Boton texto="Ver seguimiento" onPress={verSolicitudes} />}>
         <Tarjeta>
           <Linea nombre="Referencia" valor={'#' + pagada.payment.id} />
           <Linea nombre="Fechas" valor={`${formatearFecha(r.startDate)} al ${formatearFecha(r.endDate)}`} />
