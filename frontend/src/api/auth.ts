@@ -2,8 +2,8 @@
 import { pedir } from './cliente';
 import { USAR_MOCK } from './config';
 import * as mock from './mock/servidor';
-import { cerrarSesion, guardarSesion, obtenerSesion } from './sesion';
-import { DatosRegistro, Profile, Sesion } from './tipos';
+import { actualizarPerfil, cerrarSesion, guardarSesion, obtenerSesion } from './sesion';
+import { DatosPerfil, DatosRegistro, Profile, Sesion } from './tipos';
 
 // Versión de la política de datos que la persona acepta al registrarse
 export const VERSION_POLITICA = '1.0'; // la vigente en el back (POLICY_VERSION)
@@ -42,6 +42,12 @@ export async function ingresar(email: string, password: string) {
 export function miPerfil() {
   if (USAR_MOCK) return mock.miPerfil();
   return pedir<Profile>('GET', '/me');
+}
+
+export async function corregirPerfil(datos: DatosPerfil) {
+  const perfil = USAR_MOCK ? await mock.corregirPerfil(datos) : await pedir<Profile>('PATCH', '/me', { cuerpo: datos });
+  actualizarPerfil(perfil);
+  return perfil;
 }
 
 // POST /auth/delete-account (cierra la sesión)
