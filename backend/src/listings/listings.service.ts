@@ -12,6 +12,20 @@ import { CreateListingDto, ListListingsQueryDto } from './dto/listings.dto.js';
 import { cardInclude, detailInclude, ListingDetailRecord, toCard, toDetail, toOwnCard } from './listings.view.js';
 
 const MAX_IMAGES = 8;
+const MAX_SEARCH_WORDS = 8;
+const ACCENTED = 'áéíóúüñàèìòùÁÉÍÓÚÜÑÀÈÌÒÙ';
+const PLAIN = 'aeiouunaeiouaeiouunaeiou';
+
+function searchWords(q: string): string[] {
+  return q
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .split(' ')
+    .filter((word) => word !== '')
+    .slice(0, MAX_SEARCH_WORDS)
+    .map((word) => word.replace(/[\\%_]/g, '\\$&'));
+}
 
 @Injectable()
 export class ListingsService {
@@ -26,9 +40,19 @@ export class ListingsService {
   async search(query: ListListingsQueryDto) {
     const page = query.page ?? 1;
     const pageSize = query.pageSize ?? 20;
+    const words = query.q ? searchWords(query.q) : [];
+    const matches =
+      words.length > 0
+        ? await this.prisma.$queryRaw<{ id: number }[]>(
+            Prisma.sql`SELECT id FROM listing WHERE ${Prisma.join(
+              words.map((word) => Prisma.sql`translate(lower(title), ${ACCENTED}, ${PLAIN}) LIKE ${`%${word}%`} ESCAPE '\\'`),
+              ' AND ',
+            )}`,
+          )
+        : null;
     const where: Prisma.ListingWhereInput = {
       status: ListingStatus.ACTIVE,
-      ...(query.q ? { title: { contains: query.q, mode: 'insensitive' } } : {}),
+      ...(matches ? { id: { in: matches.map((row) => row.id) } } : {}),
       ...(query.categoryId ? { categoryId: query.categoryId } : {}),
       ...(query.zoneId ? { zoneId: query.zoneId } : {}),
     };

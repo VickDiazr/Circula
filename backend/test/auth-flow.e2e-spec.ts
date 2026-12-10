@@ -1,4 +1,4 @@
-import { createTestApp, PASSWORD, TestContext, uniqueEmail } from './helpers.js';
+import { bearer, createTestApp, PASSWORD, TestContext, uniqueEmail } from './helpers.js';
 
 describe('Flujo de cuenta', () => {
   let ctx: TestContext;
@@ -141,5 +141,41 @@ describe('Flujo de cuenta', () => {
     const events = await ctx.prisma.eventLog.findMany({ where: { actorId: account.id }, orderBy: { id: 'asc' } });
     expect(events.map((e) => e.action)).toEqual(['REGISTER', 'EMAIL_VERIFIED']);
     expect(JSON.stringify(events.map((e) => ({ action: e.action, metadata: e.metadata })))).not.toContain(account.email);
+  });
+
+  describe('PATCH /me', () => {
+    const patch = (token: string, body: Record<string, unknown>) => ctx.http().patch('/api/v1/me').set(bearer(token)).send(body);
+
+    it('la persona cambia nombre y apellido y GET /me lo refleja', async () => {
+      const person = await ctx.registerAndVerify();
+      const response = await patch(person.accessToken, { name: '  Valentina ', lastName: 'Ríos' });
+      expect(response.status).toBe(200);
+      expect(response.body).toMatchObject({ id: person.id, role: 'PERSON', name: 'Valentina', lastName: 'Ríos', email: person.email });
+      const me = await ctx.http().get('/api/v1/me').set(bearer(person.accessToken));
+      expect(me.body).toEqual(response.body);
+      const onlyName = await patch(person.accessToken, { name: 'Vale' });
+      expect(onlyName.body).toMatchObject({ name: 'Vale', lastName: 'Ríos' });
+    });
+
+    it('la empresa cambia el nombre pero no puede enviar apellido', async () => {
+      const business = await ctx.registerAndVerify({ accountType: 'BUSINESS', name: 'Tienda', lastName: undefined });
+      const ok = await patch(business.accessToken, { name: 'Tienda Nueva' });
+      expect(ok.status).toBe(200);
+      expect(ok.body).toMatchObject({ role: 'BUSINESS', name: 'Tienda Nueva', lastName: null });
+      const bad = await patch(business.accessToken, { name: 'Otra', lastName: 'Pérez' });
+      expect(bad.status).toBe(400);
+      expect(bad.body.code).toBe('VALIDATION');
+      expect(bad.body.details.fields.lastName).toEqual(['Una empresa no tiene apellido.']);
+      expect((await ctx.http().get('/api/v1/me').set(bearer(business.accessToken))).body.name).toBe('Tienda Nueva');
+    });
+
+    it('rechaza cuerpo vacío, nombres inválidos, el correo y la falta de sesión', async () => {
+      const person = await ctx.registerAndVerify();
+      for (const body of [{}, { name: '' }, { name: '   ' }, { name: 'a'.repeat(101) }, { lastName: 'b'.repeat(101) }, { name: null }, { email: 'otro@correo.co' }]) {
+        const response = await patch(person.accessToken, body);
+        expect({ body, status: response.status, code: response.body.code }).toEqual({ body, status: 400, code: 'VALIDATION' });
+      }
+      expect((await ctx.http().patch('/api/v1/me').send({ name: 'X' })).status).toBe(401);
+    });
   });
 });

@@ -2,7 +2,7 @@
 
 API REST de Circula, la aplicación móvil para alquilar objetos entre personas y empresas. Está hecha con NestJS, Prisma y PostgreSQL, y sigue el contrato de API del proyecto (`/api/v1`).
 
-Implementa las 30 rutas del contrato: cuentas y autenticación, catálogos, publicaciones con fotos, reservas, pagos con pasarela simulada y webhook, suscripción de empresas, reportes y las tareas programadas que vencen solicitudes y planes y cierran reservas. El contrato completo, con cuerpos, respuestas y errores, está en [`docs/contrato-api.md`](../docs/contrato-api.md).
+Implementa las 31 rutas del contrato: cuentas y autenticación, catálogos, publicaciones con fotos, reservas, pagos con pasarela simulada y webhook, suscripción de empresas, reportes y las tareas programadas que vencen solicitudes y planes y cierran reservas. El contrato completo, con cuerpos, respuestas y errores, está en [`docs/contrato-api.md`](../docs/contrato-api.md).
 
 ## Requisitos
 
@@ -105,7 +105,7 @@ Todas cuelgan de `/api/v1`. Salvo las marcadas como públicas, exigen `Authoriza
 | 28 y 29 | `GET /me/subscription` y `POST /me/subscription` | Empresa |
 | 30 | `POST /webhooks/payments` | Pasarela (firma HMAC) |
 
-Swagger lista las 30 rutas en `/api/docs`.
+Swagger lista las 31 rutas en `/api/docs`.
 
 ### Pagos y webhook simulado
 
@@ -145,6 +145,8 @@ El archivo `render.yaml`, en la raíz del repositorio, describe el servicio web 
 Render crea dos recursos en la región Virginia: el servicio web `circula-api` y la base PostgreSQL 17 `circula-db`. Al arrancar, el servicio aplica las migraciones y el seed, que es idempotente, y después inicia la API. `JWT_SECRET` y `WEBHOOK_SECRET` se generan solos. `PUBLIC_BASE_URL` queda fija en la URL del servicio, `https://circula-api-o6yf.onrender.com`.
 
 Las fotos se guardan en Cloudflare R2 (`STORAGE_DRIVER=r2`). En un servicio que ya existe, Render no toma del Blueprint los valores de `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` y `R2_BUCKET`: hay que escribirlos a mano en Environment y elegir Save, rebuild, and deploy. Mientras falten, la versión nueva no arranca y Render sigue sirviendo la anterior.
+
+`DEMO_DESDE` (fecha `AAAA-MM-DD`) sirve para recrear los datos de demostración en Render, que no tiene consola: pon la fecha del día de la sesión de pruebas y despliega, y el arranque borra y vuelve a crear las cuentas de demostración si se crearon antes de las 00:00 de ese día (hora de Colombia). Una fecha futura se ignora, así que no borra nada. Cada usuario de prueba debe usar el par `personaN` con `empresaN` (por ejemplo `persona2@circula.co` con `empresa2@circula.co`) para ver las dos puntas del mismo alquiler.
 
 El correo usa el driver `console`, así que no se envía nada. Para obtener el código de verificación de una cuenta nueva, abre el servicio en Render, entra a Logs y busca el mensaje con el código.
 

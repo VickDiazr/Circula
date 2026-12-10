@@ -70,10 +70,10 @@ describe('Flujo completo', () => {
     expect(mine.body[0]).toMatchObject({ id, status: 'RETURNED' });
   });
 
-  it('Swagger documenta las 30 rutas del contrato', () => {
+  it('Swagger documenta las 31 rutas del contrato', () => {
     const document = SwaggerModule.createDocument(ctx.app, new DocumentBuilder().setTitle('API').setVersion('1').build());
     const operations = Object.values(document.paths).flatMap((path) => ['get', 'post', 'patch', 'delete', 'put'].filter((method) => (path as Record<string, unknown>)[method]));
-    expect(operations).toHaveLength(30);
+    expect(operations).toHaveLength(31);
     expect(Object.keys(document.paths)).toEqual(expect.arrayContaining(['/api/v1/webhooks/payments', '/api/v1/me/subscription', '/api/v1/reservations/{id}/report']));
   });
 });

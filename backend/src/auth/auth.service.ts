@@ -9,7 +9,7 @@ import { MailService } from '../mail/mail.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { StoragePort } from '../storage/storage.port.js';
 import { AccountType } from './account-type.js';
-import { DeleteAccountDto, LoginDto, RegisterDto, ResendCodeDto, VerifyEmailDto } from './dto/auth.dto.js';
+import { DeleteAccountDto, LoginDto, RegisterDto, ResendCodeDto, UpdateProfileDto, VerifyEmailDto } from './dto/auth.dto.js';
 import { hashCode, newVerificationCode, safeEqual, sha256 } from './crypto.js';
 import { PasswordsService } from './passwords.service.js';
 import { profileInclude, ProfileView, toProfileView } from './profile.view.js';
@@ -192,6 +192,22 @@ export class AuthService {
     const profile = await this.prisma.profile.findUnique({ where: { id: profileId }, include: profileInclude });
     if (!profile) throw Errors.unauthorized();
     return toProfileView(profile, this.storage);
+  }
+
+  async updateMe(profileId: number, dto: UpdateProfileDto): Promise<ProfileView> {
+    const profile = await this.prisma.profile.findUnique({ where: { id: profileId } });
+    if (!profile || profile.status === AccountStatus.DELETED) throw Errors.unauthorized();
+    if (dto.name === undefined && dto.lastName === undefined) {
+      throw Errors.validation(undefined, { fields: { name: ['Envía al menos el nombre o el apellido.'] } });
+    }
+    if (dto.lastName !== undefined && profile.role !== Role.PERSON) {
+      throw Errors.validation(undefined, { fields: { lastName: ['Una empresa no tiene apellido.'] } });
+    }
+    await this.prisma.$transaction(async (tx) => {
+      if (dto.name !== undefined) await tx.profile.update({ where: { id: profileId }, data: { name: dto.name } });
+      if (dto.lastName !== undefined) await tx.person.update({ where: { profileId }, data: { lastName: dto.lastName } });
+    });
+    return this.me(profileId);
   }
 
   async deleteAccount(profileId: number, dto: DeleteAccountDto): Promise<void> {
