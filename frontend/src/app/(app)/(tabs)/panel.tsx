@@ -45,6 +45,7 @@ export default function Panel() {
 
     contenido = (
       <>
+        <Boton texto="Actualizar" variante="texto" pequeno onPress={recargar} cargando={cargando} style={estilos.actualizar} />
         <Tarjeta style={estilos.fila}>
           <Avatar nombre={perfil.name} negocio />
           <View style={estilos.flex}>
@@ -112,6 +113,7 @@ export default function Panel() {
 }
 
 const estilos = StyleSheet.create({
+  actualizar: { alignSelf: 'flex-end' },
   fila: { flexDirection: 'row', alignItems: 'center', gap: espacio[3] },
   flex: { flex: 1 },
   verificado: { flexDirection: 'row', alignItems: 'center', gap: 4 },

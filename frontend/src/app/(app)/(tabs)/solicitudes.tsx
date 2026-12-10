@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import * as solicitudes from '@/api/solicitudes';
 import { Reservation } from '@/api/tipos';
+import Boton from '@/componentes/base/Boton';
 import EstadoPantalla from '@/componentes/base/EstadoPantalla';
 import Segmentos from '@/componentes/base/Segmentos';
 import Contenedor from '@/componentes/estructura/Contenedor';
@@ -96,6 +97,7 @@ export default function Solicitudes() {
     <Contenedor enPestana titulo={esPersona ? 'Mis solicitudes' : 'Solicitudes'} volver={false} ancho="amplio"
       desplazable={false} style={{ padding: 0, gap: 0, maxWidth: undefined }}>
       <View style={estilos.cabecera}>
+        <Boton texto="Actualizar" variante="texto" pequeno onPress={recargar} cargando={cargando && !!datos} style={estilos.actualizar} />
         {esPersona && (
           <Segmentos subrayado valor={lado} onCambiar={cambiarLado} opciones={[
             { valor: 'enviada', texto: 'Enviadas' },
@@ -116,5 +118,6 @@ export default function Solicitudes() {
 
 const estilos = StyleSheet.create({
   cabecera: { gap: espacio[4], paddingHorizontal: espacio[4], paddingTop: espacio[2], paddingBottom: espacio[2] },
+  actualizar: { alignSelf: 'flex-end' },
   lista: { padding: espacio[4], gap: espacio[3], flexGrow: 1 },
 });
