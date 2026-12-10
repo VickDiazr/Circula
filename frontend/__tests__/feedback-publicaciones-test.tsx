@@ -1,6 +1,7 @@
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import * as auth from '@/api/auth';
 import { configMock, reiniciarMock } from '@/api/mock/servidor';
+import * as planes from '@/api/planes';
 import * as publicaciones from '@/api/publicaciones';
 import { obtenerSesion } from '@/api/sesion';
 
@@ -70,6 +71,15 @@ describe('pantallas', () => {
     await tocar('Pausar «Proyector portátil»');
     await waitFor(() => expect(screen.queryByText(/el máximo para tu cuenta/)).toBeNull());
     expect(screen.getByDisplayValue('Mi taladro')).toBeTruthy();
+  });
+
+  test('una empresa cuyo plan no se pudo consultar no queda bloqueada', async () => {
+    jest.spyOn(planes, 'miSuscripcion').mockRejectedValue(new Error('sin red'));
+    await abrir('/publicacion/nueva', 'empresa@circula.co');
+    await escribir('Título', 'Mi taladro');
+    expect(screen.queryByText(/el máximo para tu cuenta/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Publicar' }).props.accessibilityState?.disabled).toBeFalsy();
+    jest.restoreAllMocks();
   });
 
   test('el precio queda solo con dígitos y separador de miles', async () => {
