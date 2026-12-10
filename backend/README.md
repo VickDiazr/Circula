@@ -2,7 +2,7 @@
 
 API REST de Circula, la aplicación móvil para alquilar objetos entre personas y empresas. Está hecha con NestJS, Prisma y PostgreSQL, y sigue el contrato de API del proyecto (`/api/v1`).
 
-Implementa las 30 rutas del contrato: cuentas y autenticación, catálogos, publicaciones con fotos, reservas, pagos con pasarela simulada y webhook, suscripción de empresas, reportes y las tareas programadas que vencen solicitudes y planes y cierran reservas. El contrato completo, con cuerpos, respuestas y errores, está en [`docs/contrato-api.md`](../docs/contrato-api.md).
+Implementa las 31 rutas del contrato: cuentas y autenticación, catálogos, publicaciones con fotos, reservas, pagos con pasarela simulada y webhook, suscripción de empresas, reportes y las tareas programadas que vencen solicitudes y planes y cierran reservas. El contrato completo, con cuerpos, respuestas y errores, está en [`docs/contrato-api.md`](../docs/contrato-api.md).
 
 ## Requisitos
 
@@ -105,7 +105,7 @@ Todas cuelgan de `/api/v1`. Salvo las marcadas como públicas, exigen `Authoriza
 | 28 y 29 | `GET /me/subscription` y `POST /me/subscription` | Empresa |
 | 30 | `POST /webhooks/payments` | Pasarela (firma HMAC) |
 
-Swagger lista las 30 rutas en `/api/docs`.
+Swagger lista las 31 rutas en `/api/docs`.
 
 ### Pagos y webhook simulado
 
