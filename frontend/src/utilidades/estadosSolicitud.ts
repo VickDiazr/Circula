@@ -42,10 +42,12 @@ export function ordenarSolicitudes<T extends { id: number; status: EstadoReserva
 }
 
 // Solicitudes que esperan algo de ti (pagar, confirmar que recibiste, responder, confirmar la devolución)
+export function contarPorLado(lista: { status: EstadoReservation }[], lado: Lado) {
+  return lista.filter((s) => etiquetaSolicitud(s.status, lado).tipo === 'actuar').length;
+}
+
 export function contarPendientes(enviadas: { status: EstadoReservation }[], recibidas: { status: EstadoReservation }[]) {
-  const urgentes = (lista: { status: EstadoReservation }[], lado: Lado) =>
-    lista.filter((s) => etiquetaSolicitud(s.status, lado).tipo === 'actuar').length;
-  return urgentes(enviadas, 'enviada') + urgentes(recibidas, 'recibida');
+  return contarPorLado(enviadas, 'enviada') + contarPorLado(recibidas, 'recibida');
 }
 
 // Terminadas o cerradas van al historial; el resto está en curso

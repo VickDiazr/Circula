@@ -2,6 +2,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { avisarCambio } from '@/api/cambios';
 import { esErrorApi, mensajeDeError } from '@/api/errores';
 import * as solicitudes from '@/api/solicitudes';
 import { Pago as DatosPago, Reservation } from '@/api/tipos';
@@ -50,6 +51,7 @@ export default function Pago() {
     setPagando(true);
     try {
       setPagada(await solicitudes.pagar(s.id, resultado));
+      avisarCambio();
     } catch (err) {
       if (esErrorApi(err) && err.codigo === 'PAYMENT_FAILED') setRechazado(err.message);
       else setErrorPago(mensajeDeError(err));

@@ -1,7 +1,8 @@
 // Pestañas principales con la barra propia del prototipo.
 // Persona: Explorar, Solicitudes, Publicaciones, Perfil. Empresa: Panel, Publicaciones, Solicitudes, Perfil.
 import { Tabs } from 'expo-router/tabs';
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
+import { escucharCambios } from '@/api/cambios';
 import * as solicitudes from '@/api/solicitudes';
 import BarraPestanas, { Pestana } from '@/componentes/navegacion/BarraPestanas';
 import { useTamano } from '@/componentes/estructura/useTamano';
@@ -32,6 +33,7 @@ export default function LayoutPestanas() {
   // y al volver de otra pantalla (por ejemplo, después de aceptar o pagar)
   const pedir = useCallback(() => contarDe(persona), [persona]);
   const { datos: pendientes, recargar } = useCarga(pedir, true);
+  useEffect(() => escucharCambios(recargar), [recargar]);
 
   const pestanas: Pestana[] = persona
     ? [

@@ -16,7 +16,7 @@ import TarjetaSolicitud from '@/componentes/solicitudes/TarjetaSolicitud';
 import { useSesion } from '@/sesion/SesionContexto';
 import { espacio } from '@/tema/tema';
 import { useTema } from '@/tema/TemaContexto';
-import { enHistorial, Lado, ordenarSolicitudes } from '@/utilidades/estadosSolicitud';
+import { contarPorLado, enHistorial, Lado, ordenarSolicitudes } from '@/utilidades/estadosSolicitud';
 import { useCarga } from '@/utilidades/useCarga';
 
 type Filtro = 'responder' | 'curso' | 'historial';
@@ -47,7 +47,8 @@ export default function Solicitudes() {
   const todas = lado === 'enviada' ? datos?.enviadas ?? [] : datos?.recibidas ?? [];
   const lista = ordenarSolicitudes(filtrar(todas, filtro, lado), lado);
   const actual = lista.find((s) => s.id === elegida) ?? null;
-  const porResponder = (datos?.recibidas ?? []).filter((s) => s.status === 'PENDING').length;
+  const porEnviadas = contarPorLado(datos?.enviadas ?? [], 'enviada');
+  const porRecibidas = contarPorLado(datos?.recibidas ?? [], 'recibida');
 
   // En recibidas primero va lo que está por responder
   function cambiarLado(nuevo: Lado) {
@@ -100,8 +101,8 @@ export default function Solicitudes() {
         <Boton texto="Actualizar" variante="texto" pequeno onPress={recargar} cargando={cargando && !!datos} style={estilos.actualizar} />
         {esPersona && (
           <Segmentos subrayado valor={lado} onCambiar={cambiarLado} opciones={[
-            { valor: 'enviada', texto: 'Enviadas' },
-            { valor: 'recibida', texto: porResponder ? `Recibidas (${porResponder})` : 'Recibidas' },
+            { valor: 'enviada', texto: porEnviadas ? `Enviadas (${porEnviadas})` : 'Enviadas' },
+            { valor: 'recibida', texto: porRecibidas ? `Recibidas (${porRecibidas})` : 'Recibidas' },
           ]} />
         )}
         <Segmentos valor={filtro} onCambiar={(f) => { setFiltro(f); setElegida(null); }} opciones={filtros} />

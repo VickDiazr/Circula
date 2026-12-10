@@ -6,6 +6,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { avisarCambio } from '@/api/cambios';
 import { mensajeDeError } from '@/api/errores';
 import * as solicitudes from '@/api/solicitudes';
 import { Reservation, TipoReporte } from '@/api/tipos';
@@ -92,6 +93,7 @@ export default function DetalleSolicitud({ solicitud: s, lado, onCambio, enPanta
       else if (accion === 'entrega') await solicitudes.confirmarEntrega(s.id);
       else await solicitudes.confirmarDevolucion(s.id);
       onCambio();
+      avisarCambio();
     } catch (e) {
       setError(mensajeDeError(e));
     }
@@ -222,7 +224,7 @@ export default function DetalleSolicitud({ solicitud: s, lado, onCambio, enPanta
         onCancelar={() => setConfirmar(null)}
       />
       {reportes.length > 0 && (
-        <HojaReporte visible={reportar} solicitud={s} tipos={reportes} onCerrar={() => { setReportar(false); onCambio(); }} />
+        <HojaReporte visible={reportar} solicitud={s} tipos={reportes} onCerrar={() => { setReportar(false); onCambio(); avisarCambio(); }} />
       )}
     </View>
   );
