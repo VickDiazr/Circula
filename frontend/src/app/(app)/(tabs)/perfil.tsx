@@ -1,6 +1,6 @@
 // Perfil: datos de la cuenta y menú (planes, configuraciones, privacidad, créditos, cerrar sesión)
 import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import * as auth from '@/api/auth';
 import * as planes from '@/api/planes';
 import * as publicaciones from '@/api/publicaciones';
@@ -24,17 +24,23 @@ async function cargarResumen() {
   ]);
   return {
     activas: mias.filter((p) => p.status === 'ACTIVE').length,
-    completados: enviadas.filter((s) => s.status === 'RETURNED' || s.status === 'COMPLETED').length,
+    completados: enviadas.filter((s) => s.status === 'COMPLETED').length,
     suscripcion,
   };
 }
 
-function Dato({ nombre, valor }: { nombre: string; valor: string }) {
-  return (
-    <View style={estilos.dato}>
+function Dato({ nombre, valor, onPress }: { nombre: string; valor: string; onPress?: () => void }) {
+  const contenido = (
+    <>
       <Texto color="ink2">{nombre}</Texto>
-      <Texto variante="titulo-3">{valor}</Texto>
-    </View>
+      <Texto variante="titulo-3" color={onPress ? 'brandInk' : 'ink'}>{valor}</Texto>
+    </>
+  );
+  if (!onPress) return <View style={estilos.dato}>{contenido}</View>;
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${nombre}: ${valor}. Ver en Solicitudes`} style={estilos.dato}>
+      {contenido}
+    </Pressable>
   );
 }
 
@@ -60,7 +66,8 @@ export default function Perfil() {
       <Tarjeta>
         <Dato nombre="Tipo de cuenta" valor={persona ? 'Persona' : 'Empresa'} />
         {!persona && datos?.suscripcion && <Dato nombre="Plan" valor={datos.suscripcion.plan.name} />}
-        {persona && <Dato nombre="Alquileres completados" valor={datos ? String(datos.completados) : '…'} />}
+        {persona && <Dato nombre="Alquileres completados" valor={datos ? String(datos.completados) : '…'}
+          onPress={() => router.navigate({ pathname: '/solicitudes', params: { filtro: 'historial' } })} />}
         <Dato nombre="Publicaciones activas"
           valor={!datos ? '…' : limite ? `${datos.activas} de ${limite}` : String(datos.activas)} />
         <Dato nombre="Correo" valor={perfil.email} />

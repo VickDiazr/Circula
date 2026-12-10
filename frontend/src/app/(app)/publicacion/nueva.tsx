@@ -1,5 +1,5 @@
 // HU 5: Crear alquiler (publicación con fotos)
-import { router } from 'expo-router';
+import { router, usePreventRemove } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { esErrorApi, mensajeDeError } from '@/api/errores';
@@ -8,13 +8,17 @@ import { Foto, ListingDetail } from '@/api/tipos';
 import Aviso from '@/componentes/base/Aviso';
 import Boton from '@/componentes/base/Boton';
 import Campo from '@/componentes/base/Campo';
+import Dialogo from '@/componentes/base/Dialogo';
 import Resultado from '@/componentes/base/Resultado';
 import Selector from '@/componentes/base/Selector';
 import Texto from '@/componentes/base/Texto';
 import Contenedor from '@/componentes/estructura/Contenedor';
 import SelectorFotos from '@/fotos/SelectorFotos';
 import { espacio } from '@/tema/tema';
+import { formatearPrecio } from '@/utilidades/formato';
+import { useCarga } from '@/utilidades/useCarga';
 import { useCatalogos } from '@/utilidades/useCatalogos';
+import { cargarPublicacionesYPlan, useLimitePublicaciones } from '@/utilidades/useLimitePublicaciones';
 import * as validar from '@/utilidades/validaciones';
 
 export default function NuevaPublicacion() {
@@ -27,6 +31,12 @@ export default function NuevaPublicacion() {
   const [errorGeneral, setErrorGeneral] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [creada, setCreada] = useState<ListingDetail | null>(null);
+  const [pausando, setPausando] = useState<number | null>(null);
+  const [repetirSalida, setRepetirSalida] = useState<(() => void) | null>(null);
+  const { datos: cuenta, recargar } = useCarga(cargarPublicacionesYPlan);
+  const { activas, activasLista, lleno } = useLimitePublicaciones(cuenta?.lista, cuenta?.suscripcion);
+  const sinGuardar = !creada && (fotos.length > 0 || Object.values(datos).some((v) => v.trim()));
+  const dejarPrevencion = usePreventRemove(sinGuardar, ({ repeat }) => setRepetirSalida(() => repeat));
 
   // Al escribir se borra el error de ese campo
   const cambiar = (campo: keyof typeof datos) => (valor: string) => {
@@ -46,6 +56,24 @@ export default function NuevaPublicacion() {
     };
     setErrores(e);
     return validar.sinErrores(e);
+  }
+
+  async function pausar(id: number) {
+    setPausando(id);
+    try {
+      await publicaciones.pausar(id);
+      recargar();
+    } catch (e) {
+      setErrorGeneral(mensajeDeError(e));
+    }
+    setPausando(null);
+  }
+
+  function salir() {
+    const repetir = repetirSalida;
+    setRepetirSalida(null);
+    dejarPrevencion();
+    repetir?.();
   }
 
   async function publicar() {
@@ -87,12 +115,21 @@ export default function NuevaPublicacion() {
   const pie = (
     <>
       {errorGeneral ? <Aviso tipo="error" texto={errorGeneral} /> : null}
-      <Boton texto="Publicar" onPress={publicar} cargando={enviando} />
+      <Boton texto="Publicar" onPress={publicar} cargando={enviando} deshabilitado={lleno} />
     </>
   );
 
   return (
     <Contenedor titulo="Nueva publicación" pie={pie}>
+      {lleno && (
+        <>
+          <Aviso tipo="info" texto={`Ya tienes ${activas} ${activas === 1 ? 'publicación activa' : 'publicaciones activas'}, el máximo para tu cuenta. Pausa una para publicar esta.`} />
+          {activasLista.map((p) => (
+            <Boton key={p.id} texto={`Pausar «${p.title}»`} variante="secundario" cargando={pausando === p.id}
+              deshabilitado={pausando !== null} onPress={() => pausar(p.id)} />
+          ))}
+        </>
+      )}
       <Texto variante="titulo-2" accessibilityRole="header">¿Qué alquilas?</Texto>
       <Campo etiqueta="Título" value={datos.nombre} onChangeText={cambiar('nombre')} error={errores.nombre}
         maxLength={50} placeholder="Ej. Taladro percutor con maletín" />
@@ -108,8 +145,9 @@ export default function NuevaPublicacion() {
         multiline maxLength={500} style={estilos.area} placeholder="Estado, qué incluye y cómo se usa" />
       <SelectorFotos fotos={fotos} onCambiar={(f) => { setFotos(f); setErrores({ ...errores, fotos: '' }); }} error={errores.fotos}
         pista="Cada foto pesa hasta 1 MB; les quitamos la ubicación." />
-      <Campo etiqueta="Precio por día (COP)" value={datos.precio} onChangeText={cambiar('precio')} error={errores.precio}
-        keyboardType="number-pad" placeholder="Ej. 50000" />
+      <Campo etiqueta="Precio por día (COP)" value={datos.precio} error={errores.precio} maxLength={11}
+        onChangeText={(v) => cambiar('precio')(v.replace(/\D/g, '') ? formatearPrecio(Number(v.replace(/\D/g, ''))).slice(1) : '')}
+        keyboardType="number-pad" placeholder="Ej. 50.000" pista="Precio por día, en pesos" />
       <View style={estilos.grupo}>
         <Texto variante="etiqueta-campo">Zona</Texto>
         <Selector etiqueta="Zona" ancho opciones={zonas.map((z) => ({ valor: z.id, texto: `${z.name}, ${z.city}` }))} valor={zona}
@@ -118,6 +156,8 @@ export default function NuevaPublicacion() {
       </View>
       <Campo etiqueta="Dirección de recogida" value={datos.direccion} onChangeText={cambiar('direccion')} error={errores.direccion}
         maxLength={50} placeholder="Ej. Calle 57 # 9-20" pista="Solo la ve quien alquila, después de pagar." />
+      <Dialogo visible={!!repetirSalida} titulo="¿Salir sin publicar?" mensaje="Se perderá lo que escribiste."
+        textoCancelar="Seguir editando" textoConfirmar="Salir" onConfirmar={salir} onCancelar={() => setRepetirSalida(null)} />
     </Contenedor>
   );
 }

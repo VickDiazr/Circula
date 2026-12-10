@@ -18,6 +18,7 @@ import GaleriaFotos from '@/componentes/publicaciones/GaleriaFotos';
 import { etiquetaPublicacion } from '@/componentes/publicaciones/TarjetaPublicacion';
 import { useSesion } from '@/sesion/SesionContexto';
 import { espacio } from '@/tema/tema';
+import { TARIFAS_EJEMPLO } from '@/utilidades/costos';
 import { formatearPrecio } from '@/utilidades/formato';
 import { useCarga } from '@/utilidades/useCarga';
 
@@ -76,6 +77,16 @@ export default function DetallePublicacion() {
 
           <Texto variante="titulo-2">Descripción</Texto>
           <Texto>{p.description}</Texto>
+
+          {!propia && (
+            <Tarjeta>
+              <Texto variante="titulo-3">Qué pagas</Texto>
+              <Texto>
+                {`Pagas el alquiler por día, una póliza del ${Math.round(TARIFAS_EJEMPLO.poliza * 100)} % y una tarifa de servicio del ${Math.round(TARIFAS_EJEMPLO.servicio * 100)} %. No hay depósito. Solo pagas si el dueño acepta tu solicitud.`}
+              </Texto>
+              <Texto variante="pista" color="ink2">La póliza es simulada en esta versión de prueba.</Texto>
+            </Tarjeta>
+          )}
 
           <Tarjeta style={estilos.fila}>
             <Avatar nombre={propia ? perfil?.name ?? '' : p.owner.name ?? '?'} />

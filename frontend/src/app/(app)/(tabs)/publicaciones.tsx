@@ -1,6 +1,6 @@
 // Mis publicaciones: crear (HU 5), pausar (HU 6), eliminar (HU 7) y reanudar (HU 48)
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { esErrorApi, mensajeDeError } from '@/api/errores';
 import * as planes from '@/api/planes';
@@ -28,6 +28,7 @@ import { espacio, radio } from '@/tema/tema';
 import { useTema } from '@/tema/TemaContexto';
 import { formatearPrecio } from '@/utilidades/formato';
 import { useCarga } from '@/utilidades/useCarga';
+import { useLimitePublicaciones } from '@/utilidades/useLimitePublicaciones';
 
 type Accion = { tipo: 'pausar' | 'eliminar'; publicacion: MiListing };
 
@@ -50,6 +51,14 @@ export default function MisPublicaciones() {
   const [aviso, setAviso] = useState<{ tipo: 'error' | 'exito'; texto: string } | null>(null);
   const [limiteLleno, setLimiteLleno] = useState(false);
   const esEmpresa = perfil?.role === 'BUSINESS';
+  const { limite, activas, lleno } = useLimitePublicaciones(datos?.lista, datos?.suscripcion);
+
+  useFocusEffect(useCallback(() => () => setAviso(null), []));
+  useEffect(() => {
+    if (!aviso) return;
+    const t = setTimeout(() => setAviso(null), 5000);
+    return () => clearTimeout(t);
+  }, [aviso]);
 
   async function ejecutar(p: MiListing, hacer: () => Promise<unknown>, exito: string) {
     setTrabajando(p.id);
@@ -77,10 +86,9 @@ export default function MisPublicaciones() {
 
   const lista = datos?.lista ?? [];
   const sus = datos?.suscripcion;
-  const limite = sus ? sus.plan.maxActiveListings : 1;
-  const activas = lista.filter((p) => p.status === 'ACTIVE').length;
-  const lleno = limite !== null && activas >= limite;
   const porResponder = (id: number) => (datos?.recibidas ?? []).filter((s) => s.listing.id === id && s.status === 'PENDING').length;
+
+  const pendientes = accion ? porResponder(accion.publicacion.id) : 0;
 
   function nueva() {
     if (lleno) setLimiteLleno(true);
@@ -162,9 +170,11 @@ export default function MisPublicaciones() {
         visible={!!accion}
         titulo={accion?.tipo === 'pausar' ? '¿Pausar la publicación?' : '¿Eliminar la publicación?'}
         mensaje={
-          accion?.tipo === 'pausar'
-            ? 'Las personas podrán verla, pero no solicitarla. Puedes activarla cuando quieras.'
-            : 'Desaparece de las búsquedas y no se puede recuperar.'
+          accion?.tipo !== 'pausar'
+            ? 'Desaparece de las búsquedas y no se puede recuperar.'
+            : pendientes > 0
+              ? `Tienes ${pendientes} ${pendientes === 1 ? 'solicitud por responder en esta publicación. Pausarla no la cancela: puedes responderla igual' : 'solicitudes por responder en esta publicación. Pausarla no las cancela: puedes responderlas igual'}, pero nadie más podrá solicitarla mientras esté pausada.`
+              : 'Las personas podrán verla, pero no solicitarla. Puedes activarla cuando quieras.'
         }
         textoConfirmar={accion?.tipo === 'pausar' ? 'Pausar' : 'Eliminar'}
         destructivo={accion?.tipo === 'eliminar'}
