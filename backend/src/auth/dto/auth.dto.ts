@@ -86,3 +86,19 @@ export class DeleteAccountDto {
   @MaxLength(128)
   password: string;
 }
+
+export class UpdateProfileDto {
+  @ValidateIf((dto: UpdateProfileDto) => dto.name !== undefined)
+  @Trim()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(100)
+  name?: string;
+
+  @ValidateIf((dto: UpdateProfileDto) => dto.lastName !== undefined)
+  @Trim()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(100)
+  lastName?: string;
+}

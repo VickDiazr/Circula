@@ -1,9 +1,9 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Patch, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AuthUser, CurrentUser } from '../common/current-user.decorator.js';
 import { Public } from '../common/public.decorator.js';
 import { AuthService } from './auth.service.js';
-import { DeleteAccountDto, LoginDto, RefreshDto, RegisterDto, ResendCodeDto, VerifyEmailDto } from './dto/auth.dto.js';
+import { DeleteAccountDto, LoginDto, RefreshDto, RegisterDto, ResendCodeDto, UpdateProfileDto, VerifyEmailDto } from './dto/auth.dto.js';
 
 @ApiTags('Cuentas y autenticación')
 @Controller()
@@ -55,6 +55,12 @@ export class AuthController {
   @Get('me')
   me(@CurrentUser() user: AuthUser) {
     return this.auth.me(user.id);
+  }
+
+  @ApiBearerAuth()
+  @Patch('me')
+  updateMe(@CurrentUser() user: AuthUser, @Body() dto: UpdateProfileDto) {
+    return this.auth.updateMe(user.id, dto);
   }
 
   @ApiBearerAuth()

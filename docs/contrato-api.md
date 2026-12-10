@@ -95,6 +95,7 @@ Estos valores van en la configuración del servidor, no en el código.
 | 28 | GET | `/me/subscription` | BUSINESS | - | Consulta el plan actual |
 | 29 | POST | `/me/subscription` | BUSINESS | 33 | Cambia o renueva el plan |
 | 30 | POST | `/webhooks/payments` | Pasarela de pagos | - | Recibe el resultado de un pago |
+| 31 | PATCH | `/me` | Con sesión | - | Corrige el nombre y el apellido del perfil propio |
 
 ## 4. Formas de datos
 
@@ -912,6 +913,29 @@ La llama la pasarela, no la app. Sin sesión. El servidor:
 Es idempotente: un evento repetido no cambia nada. El formato del evento lo define la pasarela elegida y no forma parte de este contrato.
 
 Efectos: si el pago de una reserva se aprueba, `PAYMENT_PENDING` pasa a `PAID` y se avisa a las dos partes; si se rechaza, vuelve a `ACCEPTED`. Si el pago es de una suscripción y se aprueba, se activa el plan con `expiresAt` igual a ahora más SUBSCRIPTION_PERIOD; si se rechaza, el plan no cambia.
+
+### Corrección de datos personales
+
+#### 31. `PATCH /me`
+
+Permite al titular corregir sus datos desde su perfil (Ley 1581 de 2012, art. 8, literal a; RNF 18).
+
+Cuerpo (al menos un campo):
+
+```json
+{ "name": "Valentina", "lastName": "Ríos" }
+```
+
+- `name`: texto de 1 a 100 caracteres, sin espacios al inicio ni al final.
+- `lastName`: igual que `name`; solo para cuentas `PERSON`.
+- El correo no se puede cambiar en esta ruta: cualquier otro campo se rechaza.
+
+Respuesta 200: un Profile (ver sección 4), igual que `GET /me`.
+
+Errores:
+
+- `VALIDATION` (400): no se envía ningún campo, un valor está vacío o tiene más de 100 caracteres, se envía un campo no permitido, o una cuenta `BUSINESS` envía `lastName` (`details.fields.lastName`: "Una empresa no tiene apellido.").
+- `UNAUTHORIZED` (401): sin sesión.
 
 ## 6. Estados de la reserva
 
