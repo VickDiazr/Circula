@@ -250,6 +250,28 @@ describe('Publicaciones', () => {
       expect(empty.body.pageSize).toBe(20);
     });
 
+    it('busca sin importar mayúsculas ni tildes y con todas las palabras en cualquier orden', async () => {
+      const owner = await ctx.registerAndVerify({ accountType: 'BUSINESS', name: 'Tienda', lastName: undefined });
+      const token = `Qx${run}`;
+      const luces = await createListingRow(ctx, owner.id, { title: `Kit de luces para fotografía ${token}` });
+      const mezcladora = await createListingRow(ctx, owner.id, { title: `Mezcladora de concreto ${token}` });
+      const viewer = await ctx.registerAndVerify();
+      const ids = async (q: string) => {
+        const response = await ctx.http().get('/api/v1/listings').query({ q }).set(bearer(viewer.accessToken));
+        expect(response.status).toBe(200);
+        return response.body.items.map((i: { id: number }) => i.id);
+      };
+
+      expect(await ids(`fotografia ${token}`)).toEqual([luces.id]);
+      expect(await ids(`FOTOGRAFÍA`)).toContain(luces.id);
+      expect(await ids(`MEZCLADORA concreto ${token}`)).toEqual([mezcladora.id]);
+      expect(await ids(`concreto   mezcladora ${token}`)).toEqual([mezcladora.id]);
+      expect(await ids(`mezcladora fotografia ${token}`)).toEqual([]);
+      expect(await ids(`%`)).toEqual([]);
+      expect(await ids(`_`)).toEqual([]);
+      expect(await ids(`palabrainexistente${run}`)).toEqual([]);
+    });
+
     it('valida la paginación y exige sesión', async () => {
       const viewer = await ctx.registerAndVerify();
       for (const query of ['pageSize=51', 'pageSize=0', 'page=0', 'categoryId=abc']) {

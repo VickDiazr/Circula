@@ -459,7 +459,7 @@ Precios y cupos del prototipo; el equipo debe confirmarlos.
 
 #### 12. `GET /listings?q=&categoryId=&zoneId=&page=&pageSize=` (HU 8)
 
-Respuesta 200: paginada, con items de tipo ListingCard. Solo publicaciones `ACTIVE`. `q` busca en el título.
+Respuesta 200: paginada, con items de tipo ListingCard. Solo publicaciones `ACTIVE`. `q` busca en el título, sin distinguir mayúsculas ni tildes: cada palabra de `q` (hasta 8) debe aparecer en el título, en cualquier orden.
 
 ```json
 {
