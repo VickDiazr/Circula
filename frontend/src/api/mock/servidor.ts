@@ -49,6 +49,7 @@ async function responder<T>(datos: T): Promise<T> {
 }
 
 const error = crearError;
+const sinTildes = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const ahora = () => new Date().toISOString();
 const LOGIN_INTENTOS = 3;
 const LOGIN_BLOQUEO = 15 * 60 * 1000;
@@ -281,13 +282,13 @@ export async function verPlanes() {
 // ---------- /listings ----------
 
 export async function buscarPublicaciones(f: FiltrosBusqueda): Promise<Pagina<ListingCard>> {
-  const q = f.q?.trim().toLowerCase();
+  const palabras = f.q ? sinTildes(f.q).split(/\s+/).filter(Boolean) : [];
   const resultado = publicaciones.filter(
     (p) =>
       p.status === 'ACTIVE' &&
       (!f.categoryId || p.categoryId === f.categoryId) &&
       (!f.zoneId || p.zoneId === f.zoneId) &&
-      (!q || p.title.toLowerCase().includes(q)),
+      palabras.every((w) => sinTildes(p.title).includes(w)),
   );
   const page = f.page ?? 1;
   const pageSize = Math.min(f.pageSize ?? 20, 50);

@@ -1,6 +1,6 @@
 // HU 8: Buscar productos (por texto, categoría y zona). Las empresas no alquilan: van a su Panel.
 import { Redirect, router } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import * as publicaciones from '@/api/publicaciones';
 import { FiltrosBusqueda } from '@/api/tipos';
@@ -27,9 +27,15 @@ export default function Explorar() {
   const pedir = useCallback(() => publicaciones.buscar(filtros), [filtros]);
   const { datos, cargando, error, recargar } = useCarga(pedir);
 
+  const buscar = useCallback((q: string) => setFiltros((f) => (f.q === (q.trim() || undefined) ? f : { ...f, q: q.trim() || undefined })), []);
+
+  useEffect(() => {
+    const t = setTimeout(() => buscar(texto), 350);
+    return () => clearTimeout(t);
+  }, [texto, buscar]);
+
   if (perfil?.role === 'BUSINESS') return <Redirect href="/panel" />;
 
-  const buscar = (q = texto) => setFiltros({ ...filtros, q: q.trim() || undefined });
   const hayFiltros = !!(filtros.q || filtros.zoneId || filtros.categoryId);
   const opcionesCategoria = [{ valor: 0, texto: 'Todas las categorías' }, ...categorias.map((c) => ({ valor: c.id, texto: c.name }))];
   const opcionesZona = [{ valor: 0, texto: 'Todas las zonas' }, ...zonas.map((z) => ({ valor: z.id, texto: z.name }))];
@@ -43,7 +49,7 @@ export default function Explorar() {
   const encabezado = (
     <View style={estilos.encabezado}>
       <Buscador etiqueta="Buscar objetos" placeholder="Busca taladro, carpa, luces…" value={texto} onChangeText={setTexto}
-        onSubmitEditing={() => buscar()} onBorrar={() => { setTexto(''); buscar(''); }} />
+        onSubmitEditing={() => buscar(texto)} onBorrar={() => { setTexto(''); buscar(''); }} />
       <View style={[estilos.filtros, esTablet && estilos.filtrosTablet]}>
         <Texto variante="titulo-2" accessibilityLiveRegion="polite" style={esTablet && estilos.flex}>
           {cargando && !datos ? 'Buscando…' : total === 1 ? '1 resultado' : `${total} resultados`}
