@@ -1,4 +1,4 @@
-import { act, render, screen } from 'expo-router/testing-library';
+import { act, render, screen } from '@testing-library/react-native';
 import { Platform, Text } from 'react-native';
 import { cerrarSesion, guardarSesion, obtenerSesion } from '@/api/sesion';
 import { Profile } from '@/api/tipos';

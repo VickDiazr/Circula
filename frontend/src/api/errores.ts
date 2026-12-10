@@ -2,6 +2,8 @@
 
 export type ErrorApi = Error & { estado: number; codigo: string; detalles: Record<string, unknown> };
 
+export const MENSAJE_SERVIDOR = 'El servidor tuvo un problema. Intenta de nuevo en un momento.';
+
 export function crearError(estado: number, codigo: string, mensaje: string, detalles: Record<string, unknown> = {}): ErrorApi {
   return Object.assign(new Error(mensaje), { estado, codigo, detalles });
 }

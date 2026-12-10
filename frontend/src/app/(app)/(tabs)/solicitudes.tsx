@@ -40,18 +40,22 @@ export default function Solicitudes() {
   const { ladoALado } = useTamano();
   const esPersona = perfil?.role === 'PERSON';
   const [lado, setLado] = useState<Lado>(esPersona ? 'enviada' : 'recibida');
-  const [filtro, setFiltro] = useState<Filtro>(esPersona ? 'curso' : 'responder');
   const { filtro: filtroUrl } = useLocalSearchParams<{ filtro?: string }>();
+  const [filtro, setFiltro] = useState<Filtro>(filtroUrl === 'historial' ? 'historial' : esPersona ? 'curso' : 'responder');
   const [elegida, setElegida] = useState<number | null>(null);
   const { datos, cargando, error, recargar } = useCarga(cargarTodo, true);
 
-  useEffect(() => {
+  const [urlVista, setUrlVista] = useState(filtroUrl);
+  if (filtroUrl !== urlVista) {
+    setUrlVista(filtroUrl);
     if (filtroUrl === 'historial') {
       setLado('enviada');
       setFiltro('historial');
       setElegida(null);
-      router.setParams({ filtro: undefined });
     }
+  }
+  useEffect(() => {
+    if (filtroUrl) router.setParams({ filtro: undefined });
   }, [filtroUrl]);
 
   const todas = lado === 'enviada' ? datos?.enviadas ?? [] : datos?.recibidas ?? [];

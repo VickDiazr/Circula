@@ -1,7 +1,7 @@
 // Cliente HTTP para el backend real: JSON o multipart (con fotos), token y renovación
 import { Platform } from 'react-native';
 import { URL_API } from './config';
-import { crearError } from './errores';
+import { crearError, MENSAJE_SERVIDOR } from './errores';
 import { actualizarToken, cerrarSesion, obtenerSesion } from './sesion';
 import { Foto } from './tipos';
 
@@ -70,6 +70,7 @@ export async function pedir<T>(metodo: string, ruta: string, op: Opciones = {}):
   if (!res.ok) {
     // 401 del login es contraseña mala, no sesión vencida
     if (res.status === 401 && ruta !== '/auth/login') cerrarSesion();
+    if (res.status >= 500 || datos == null) throw crearError(res.status, 'SERVER_ERROR', MENSAJE_SERVIDOR);
     throw crearError(res.status, datos?.code ?? 'ERROR', datos?.message ?? 'Algo salió mal. Intenta de nuevo.', datos?.details);
   }
   return datos as T;
