@@ -4,7 +4,7 @@ import { MAX_FOTOS, MIN_FOTOS_PUBLICACION } from '../config';
 import { crearError } from '../errores';
 import { obtenerSesion } from '../sesion';
 import {
-  DatosPublicacion, DatosRegistro, FiltrosBusqueda, Foto, ListingCard, ListingDetail, MetodoEntrega, MiListing,
+  DatosPerfil, DatosPublicacion, DatosRegistro, FiltrosBusqueda, Foto, ListingCard, ListingDetail, MetodoEntrega, MiListing,
   Pagina, Pago, Profile, Report, Reservation, ResultadoSimulado, Sesion, Suscripcion, TipoReporte,
 } from '../tipos';
 import {
@@ -248,6 +248,22 @@ export async function ingresar(email: string, password: string): Promise<Sesion>
 
 export async function miPerfil() {
   return responder(aPerfil(usuarioActual()));
+}
+
+export async function corregirPerfil(d: DatosPerfil) {
+  const u = usuarioActual();
+  const campos: Record<string, string[]> = {};
+  const largo = (t: string) => t.trim().length >= 1 && t.trim().length <= 100;
+  if (d.name === undefined && d.lastName === undefined) throw error(400, 'VALIDATION', 'Envía al menos el nombre o el apellido.');
+  if (d.name !== undefined && !largo(d.name)) campos.name = ['El nombre debe tener entre 1 y 100 caracteres.'];
+  if (d.lastName !== undefined) {
+    if (u.role === 'BUSINESS') campos.lastName = ['Una empresa no tiene apellido.'];
+    else if (!largo(d.lastName)) campos.lastName = ['El apellido debe tener entre 1 y 100 caracteres.'];
+  }
+  if (Object.keys(campos).length) throw error(400, 'VALIDATION', 'Revisa los datos.', { fields: campos });
+  if (d.name !== undefined) u.name = d.name.trim();
+  if (d.lastName !== undefined) u.lastName = d.lastName.trim();
+  return responder(aPerfil(u));
 }
 
 export async function eliminarCuenta(password: string) {

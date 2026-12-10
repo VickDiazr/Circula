@@ -16,6 +16,8 @@ export type Profile = {
   plan: PlanPerfil | null; // solo empresa
 };
 
+export type DatosPerfil = { name?: string; lastName?: string };
+
 export type Category = { id: number; name: string };
 export type Zone = { id: number; name: string; city: string };
 
