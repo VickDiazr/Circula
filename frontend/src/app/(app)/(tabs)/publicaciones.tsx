@@ -28,6 +28,7 @@ import { espacio, radio } from '@/tema/tema';
 import { useTema } from '@/tema/TemaContexto';
 import { formatearPrecio } from '@/utilidades/formato';
 import { useCarga } from '@/utilidades/useCarga';
+import { useLimitePublicaciones } from '@/utilidades/useLimitePublicaciones';
 
 type Accion = { tipo: 'pausar' | 'eliminar'; publicacion: MiListing };
 
@@ -50,6 +51,7 @@ export default function MisPublicaciones() {
   const [aviso, setAviso] = useState<{ tipo: 'error' | 'exito'; texto: string } | null>(null);
   const [limiteLleno, setLimiteLleno] = useState(false);
   const esEmpresa = perfil?.role === 'BUSINESS';
+  const { limite, activas, lleno } = useLimitePublicaciones(datos?.lista, datos?.suscripcion);
 
   async function ejecutar(p: MiListing, hacer: () => Promise<unknown>, exito: string) {
     setTrabajando(p.id);
@@ -77,9 +79,6 @@ export default function MisPublicaciones() {
 
   const lista = datos?.lista ?? [];
   const sus = datos?.suscripcion;
-  const limite = sus ? sus.plan.maxActiveListings : 1;
-  const activas = lista.filter((p) => p.status === 'ACTIVE').length;
-  const lleno = limite !== null && activas >= limite;
   const porResponder = (id: number) => (datos?.recibidas ?? []).filter((s) => s.listing.id === id && s.status === 'PENDING').length;
 
   function nueva() {

@@ -10,6 +10,7 @@ type Props = {
   titulo: string;
   mensaje: string;
   textoConfirmar: string;
+  textoCancelar?: string;
   destructivo?: boolean;
   cargando?: boolean;
   onConfirmar: () => void;
@@ -17,7 +18,7 @@ type Props = {
 };
 
 export default function Dialogo({
-  visible, titulo, mensaje, textoConfirmar, destructivo, cargando, onConfirmar, onCancelar,
+  visible, titulo, mensaje, textoConfirmar, textoCancelar = 'Cancelar', destructivo, cargando, onConfirmar, onCancelar,
 }: Props) {
   const { colores } = useTema();
   return (
@@ -27,7 +28,7 @@ export default function Dialogo({
           <Texto variante="titulo-2" accessibilityRole="header">{titulo}</Texto>
           <Texto color="ink2">{mensaje}</Texto>
           <View style={estilos.botones}>
-            <Boton texto="Cancelar" variante="texto" pequeno onPress={onCancelar} />
+            <Boton texto={textoCancelar} variante="texto" pequeno onPress={onCancelar} />
             <Boton
               texto={textoConfirmar}
               variante={destructivo ? 'destructivo' : 'principal'}
