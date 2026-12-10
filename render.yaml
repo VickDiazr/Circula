@@ -1,0 +1,54 @@
+services:
+  - type: web
+    name: circula-api
+    runtime: node
+    rootDir: backend
+    branch: back
+    plan: free
+    region: virginia
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npx prisma migrate deploy && npm run db:seed && npm run db:demo -- --si-falta && npm start
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: circula-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: WEBHOOK_SECRET
+        generateValue: true
+      - key: DEMO_DATA
+        value: "true"
+      - key: DEMO_PASSWORD
+        sync: false
+      - key: DEMO_DESDE
+        sync: false
+      - key: COMMISSION_RATE
+        value: "0.08"
+      - key: SERVICE_FEE_RATE
+        value: "0.06"
+      - key: MAIL_DRIVER
+        value: console
+      - key: PUBLIC_BASE_URL
+        value: https://circula-api-o6yf.onrender.com
+      - key: STORAGE_DRIVER
+        value: r2
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BUCKET
+        sync: false
+databases:
+  - name: circula-db
+    plan: free
+    region: virginia
+    databaseName: circula
+    user: circula
+    postgresMajorVersion: "17"
+    ipAllowList: []

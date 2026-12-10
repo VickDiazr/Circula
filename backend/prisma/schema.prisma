@@ -1,0 +1,357 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  PERSON
+  BUSINESS
+  MODERATOR
+
+  @@map("role")
+}
+
+enum AccountStatus {
+  PENDING_VERIFICATION
+  ACTIVE
+  DELETED
+
+  @@map("account_status")
+}
+
+enum ListingStatus {
+  ACTIVE
+  PAUSED
+  WITHDRAWN
+  DELETED
+
+  @@map("listing_status")
+}
+
+enum ReservationStatus {
+  PENDING
+  ACCEPTED
+  PAYMENT_PENDING
+  PAID
+  DELIVERED
+  RETURNED
+  COMPLETED
+  REJECTED
+  CANCELLED
+  EXPIRED
+
+  @@map("reservation_status")
+}
+
+enum DeliveryMethod {
+  PICKUP
+  SHIPPING
+
+  @@map("delivery_method")
+}
+
+enum PaymentPurpose {
+  RESERVATION
+  SUBSCRIPTION
+
+  @@map("payment_purpose")
+}
+
+enum PaymentStatus {
+  PENDING
+  APPROVED
+  DECLINED
+  TIMEOUT
+  REFUNDED
+
+  @@map("payment_status")
+}
+
+enum ReportType {
+  DAMAGE
+  NOT_RETURNED
+  NOT_DELIVERED
+  NOT_AS_DESCRIBED
+  LISTING
+
+  @@map("report_type")
+}
+
+enum ReportStatus {
+  OPEN
+  IN_REVIEW
+  ACCEPTED
+  REJECTED
+
+  @@map("report_status")
+}
+
+model Profile {
+  id                  Int           @id @default(autoincrement())
+  email               String        @unique @db.VarChar(254)
+  passwordHash        String        @map("password_hash")
+  name                String        @db.VarChar(100)
+  role                Role
+  status              AccountStatus @default(PENDING_VERIFICATION)
+  emailVerifiedAt     DateTime?     @map("email_verified_at") @db.Timestamptz(3)
+  failedLoginAttempts Int           @default(0) @map("failed_login_attempts")
+  lockedUntil         DateTime?     @map("locked_until") @db.Timestamptz(3)
+  avatarKey           String?       @map("avatar_key") @db.VarChar(300)
+  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt           DateTime?     @map("deleted_at") @db.Timestamptz(3)
+
+  person            Person?
+  business          Business?
+  consents          Consent[]
+  verificationCodes EmailVerificationCode[]
+  refreshTokens     RefreshToken[]
+  listings          Listing[]
+  reportsCreated    Report[]                @relation("ReportCreator")
+  reportsReceived   Report[]                @relation("ReportReported")
+  reportsResolved   Report[]                @relation("ReportResolver")
+  events            EventLog[]
+
+  @@map("profile")
+}
+
+model Person {
+  profileId  Int     @id @map("profile_id")
+  lastName   String  @map("last_name") @db.VarChar(100)
+  nationalId String? @unique @map("national_id") @db.VarChar(20)
+
+  profile      Profile       @relation(fields: [profileId], references: [id], onDelete: Restrict)
+  reservations Reservation[]
+
+  @@map("person")
+}
+
+model Business {
+  profileId     Int       @id @map("profile_id")
+  nit           String?   @unique @db.VarChar(20)
+  planId        Int       @map("plan_id")
+  planExpiresAt DateTime? @map("plan_expires_at") @db.Timestamptz(3)
+
+  profile  Profile   @relation(fields: [profileId], references: [id], onDelete: Restrict)
+  plan     Plan      @relation(fields: [planId], references: [id], onDelete: Restrict)
+  payments Payment[]
+
+  @@map("business")
+}
+
+model Plan {
+  id                Int    @id @default(autoincrement())
+  code              String @unique @db.VarChar(20)
+  name              String @db.VarChar(50)
+  priceMonthly      Int    @map("price_monthly")
+  maxActiveListings Int?   @map("max_active_listings")
+
+  businesses Business[]
+  payments   Payment[]
+
+  @@map("plan")
+}
+
+model Consent {
+  id             Int      @id @default(autoincrement())
+  profileId      Int      @map("profile_id")
+  policyVersion  String   @map("policy_version") @db.VarChar(20)
+  adultConfirmed Boolean  @map("adult_confirmed")
+  acceptedAt     DateTime @default(now()) @map("accepted_at") @db.Timestamptz(3)
+
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Restrict)
+
+  @@map("consent")
+}
+
+model EmailVerificationCode {
+  id        Int       @id @default(autoincrement())
+  profileId Int       @map("profile_id")
+  codeHash  String    @map("code_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  attempts  Int       @default(0)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@map("email_verification_code")
+}
+
+model RefreshToken {
+  id        Int       @id @default(autoincrement())
+  profileId Int       @map("profile_id")
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@map("refresh_token")
+}
+
+model Category {
+  id   Int    @id @default(autoincrement())
+  name String @unique @db.VarChar(50)
+
+  listings Listing[]
+
+  @@map("category")
+}
+
+model Zone {
+  id   Int    @id @default(autoincrement())
+  name String @db.VarChar(60)
+  city String @default("Bogotá") @db.VarChar(60)
+
+  listings Listing[]
+
+  @@unique([city, name])
+  @@map("zone")
+}
+
+model Listing {
+  id            Int           @id @default(autoincrement())
+  ownerId       Int           @map("owner_id")
+  categoryId    Int           @map("category_id")
+  zoneId        Int           @map("zone_id")
+  title         String        @db.VarChar(80)
+  description   String
+  pricePerDay   Int           @map("price_per_day")
+  pickupAddress String        @map("pickup_address")
+  status        ListingStatus @default(ACTIVE)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  owner        Profile        @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  category     Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  zone         Zone           @relation(fields: [zoneId], references: [id], onDelete: Restrict)
+  images       ListingImage[]
+  reservations Reservation[]
+  reports      Report[]
+
+  @@index([ownerId, status])
+  @@index([status, categoryId, zoneId])
+  @@map("listing")
+}
+
+model ListingImage {
+  id        Int      @id @default(autoincrement())
+  listingId Int      @map("listing_id")
+  objectKey String   @unique @map("object_key") @db.VarChar(300)
+  sortOrder Int      @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@unique([listingId, sortOrder])
+  @@map("listing_image")
+}
+
+model Reservation {
+  id               Int               @id @default(autoincrement())
+  listingId        Int               @map("listing_id")
+  renterId         Int               @map("renter_id")
+  status           ReservationStatus @default(PENDING)
+  startDate        DateTime          @map("start_date") @db.Date
+  endDate          DateTime          @map("end_date") @db.Date
+  deliveryMethod   DeliveryMethod    @default(PICKUP) @map("delivery_method")
+  pricePerDay      Int               @map("price_per_day")
+  rentalAmount     Int               @map("rental_amount")
+  commissionAmount Int               @default(0) @map("commission_amount")
+  serviceFee       Int               @default(0) @map("service_fee")
+  shippingCost     Int               @default(0) @map("shipping_cost")
+  policyCost       Int               @default(0) @map("policy_cost")
+  totalAmount      Int               @map("total_amount")
+  expiresAt        DateTime?         @map("expires_at") @db.Timestamptz(3)
+  deliveredAt      DateTime?         @map("delivered_at") @db.Timestamptz(3)
+  returnedAt       DateTime?         @map("returned_at") @db.Timestamptz(3)
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  listing  Listing   @relation(fields: [listingId], references: [id], onDelete: Restrict)
+  renter   Person    @relation(fields: [renterId], references: [profileId], onDelete: Restrict)
+  payments Payment[]
+  reports  Report[]
+
+  @@index([renterId, status])
+  @@index([listingId, status])
+  @@map("reservation")
+}
+
+model Payment {
+  id             Int            @id @default(autoincrement())
+  purpose        PaymentPurpose
+  reservationId  Int?           @map("reservation_id")
+  businessId     Int?           @map("business_id")
+  planId         Int?           @map("plan_id")
+  amount         Int
+  status         PaymentStatus  @default(PENDING)
+  gatewayRef     String?        @unique @map("gateway_ref") @db.VarChar(100)
+  idempotencyKey String         @unique @map("idempotency_key") @db.VarChar(100)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  reservation Reservation? @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+  business    Business?    @relation(fields: [businessId], references: [profileId], onDelete: Restrict)
+  plan        Plan?        @relation(fields: [planId], references: [id], onDelete: Restrict)
+
+  @@map("payment")
+}
+
+model Report {
+  id            Int          @id @default(autoincrement())
+  type          ReportType
+  status        ReportStatus @default(OPEN)
+  creatorId     Int          @map("creator_id")
+  reportedId    Int          @map("reported_id")
+  reservationId Int?         @map("reservation_id")
+  listingId     Int?         @map("listing_id")
+  description   String
+  resolvedById  Int?         @map("resolved_by_id")
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  resolvedAt    DateTime?    @map("resolved_at") @db.Timestamptz(3)
+
+  creator     Profile       @relation("ReportCreator", fields: [creatorId], references: [id], onDelete: Restrict)
+  reported    Profile       @relation("ReportReported", fields: [reportedId], references: [id], onDelete: Restrict)
+  resolvedBy  Profile?      @relation("ReportResolver", fields: [resolvedById], references: [id], onDelete: Restrict)
+  reservation Reservation?  @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+  listing     Listing?      @relation(fields: [listingId], references: [id], onDelete: Restrict)
+  images      ReportImage[]
+
+  @@map("report")
+}
+
+model ReportImage {
+  id        Int      @id @default(autoincrement())
+  reportId  Int      @map("report_id")
+  objectKey String   @unique @map("object_key") @db.VarChar(300)
+  sortOrder Int      @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  report Report @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@unique([reportId, sortOrder])
+  @@map("report_image")
+}
+
+model EventLog {
+  id        BigInt   @id @default(autoincrement())
+  actorId   Int?     @map("actor_id")
+  action    String   @db.VarChar(50)
+  entity    String   @db.VarChar(50)
+  entityId  Int?     @map("entity_id")
+  metadata  Json?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  actor Profile? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([entity, entityId])
+  @@map("event_log")
+}
