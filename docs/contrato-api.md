@@ -206,10 +206,10 @@ Incluye todo lo de ListingCard y además `description`, `status`, `images` (URLs
     "pricePerDay": 35000,
     "days": 2,
     "rentalAmount": 70000,
-    "serviceFee": 0,
+    "serviceFee": 4200,
     "shippingCost": 0,
     "policyCost": 0,
-    "totalAmount": 70000
+    "totalAmount": 74200
   },
   "pickupAddress": "Calle 60 # 10-20, Bogotá",
   "expiresAt": null,
@@ -585,10 +585,10 @@ Respuesta 201: una Reservation en `PENDING`, con `expiresAt` igual a ahora más 
     "pricePerDay": 35000,
     "days": 2,
     "rentalAmount": 70000,
-    "serviceFee": 0,
+    "serviceFee": 4200,
     "shippingCost": 0,
     "policyCost": 0,
-    "totalAmount": 70000
+    "totalAmount": 74200
   },
   "expiresAt": "2026-12-09T09:30:00-05:00",
   "deliveredAt": null,
@@ -630,10 +630,10 @@ Efectos: avisa por correo al dueño. En el MVP el envío es simulado: `SHIPPING`
       "pricePerDay": 35000,
       "days": 2,
       "rentalAmount": 70000,
-      "serviceFee": 0,
+      "serviceFee": 4200,
       "shippingCost": 0,
       "policyCost": 0,
-      "totalAmount": 70000
+      "totalAmount": 74200
     },
     "commissionAmount": 5600,
     "payoutAmount": 64400,
@@ -688,7 +688,7 @@ Solo quien alquila. La cabecera `Idempotency-Key` es obligatoria. Cuerpo:
 
 ```json
 {
-  "payment": { "id": 31, "status": "APPROVED", "amount": 70000 },
+  "payment": { "id": 31, "status": "APPROVED", "amount": 74200 },
   "reservation": {
     "id": 4,
     "status": "PAID",
@@ -706,10 +706,10 @@ Solo quien alquila. La cabecera `Idempotency-Key` es obligatoria. Cuerpo:
       "pricePerDay": 35000,
       "days": 2,
       "rentalAmount": 70000,
-      "serviceFee": 0,
+      "serviceFee": 4200,
       "shippingCost": 0,
       "policyCost": 0,
-      "totalAmount": 70000
+      "totalAmount": 74200
     },
     "pickupAddress": "Calle 60 # 10-20, Bogotá",
     "expiresAt": null,
@@ -735,7 +735,7 @@ Solo quien alquila. La cabecera `Idempotency-Key` es obligatoria. Cuerpo:
 
 ```json
 {
-  "payment": { "id": 32, "status": "PENDING", "amount": 70000 },
+  "payment": { "id": 32, "status": "PENDING", "amount": 74200 },
   "reservation": {
     "id": 4,
     "status": "PAYMENT_PENDING",
@@ -753,10 +753,10 @@ Solo quien alquila. La cabecera `Idempotency-Key` es obligatoria. Cuerpo:
       "pricePerDay": 35000,
       "days": 2,
       "rentalAmount": 70000,
-      "serviceFee": 0,
+      "serviceFee": 4200,
       "shippingCost": 0,
       "policyCost": 0,
-      "totalAmount": 70000
+      "totalAmount": 74200
     },
     "expiresAt": null,
     "deliveredAt": null,

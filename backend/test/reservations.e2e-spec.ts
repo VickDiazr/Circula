@@ -40,7 +40,7 @@ describe('Reservas', () => {
         listing: { id: listing.id, title: 'Bicicleta de ruta', coverImageUrl: null },
         renter: { id: renter.id, name: 'Camila Torres' },
         owner: { id: owner.id, name: 'Bicicletas del Norte', type: 'BUSINESS' },
-        amounts: { pricePerDay: 35000, days: 2, rentalAmount: 70000, serviceFee: 0, shippingCost: 0, policyCost: 7000, totalAmount: 77000 },
+        amounts: { pricePerDay: 35000, days: 2, rentalAmount: 70000, serviceFee: 4200, shippingCost: 0, policyCost: 7000, totalAmount: 81200 },
         deliveredAt: null,
         returnedAt: null,
       });
@@ -52,7 +52,7 @@ describe('Reservas', () => {
       expect(response.body.createdAt).toMatch(/-05:00$/);
 
       const row = await ctx.prisma.reservation.findUniqueOrThrow({ where: { id: response.body.id } });
-      expect(row).toMatchObject({ commissionAmount: 3500, rentalAmount: 70000, totalAmount: 77000 });
+      expect(row).toMatchObject({ commissionAmount: 5600, rentalAmount: 70000, totalAmount: 81200 });
       expect(ctx.mails.some((m) => m.to === owner.email && m.subject.includes('solicitud'))).toBe(true);
       const events = await ctx.prisma.eventLog.findMany({ where: { entity: 'reservation', entityId: response.body.id } });
       expect(events[0]).toMatchObject({ action: 'STATUS_CHANGED', actorId: renter.id, metadata: { from: null, to: 'PENDING' } });
@@ -62,7 +62,7 @@ describe('Reservas', () => {
       const { renter, listing } = await scene('PERSON');
       const response = await request(renter.accessToken, listing.id, dayFromNow(10), dayFromNow(10), 'SHIPPING');
       expect(response.status).toBe(201);
-      expect(response.body.amounts).toMatchObject({ days: 1, rentalAmount: 35000, policyCost: 3500, shippingCost: 0, totalAmount: 38500 });
+      expect(response.body.amounts).toMatchObject({ days: 1, rentalAmount: 35000, policyCost: 3500, shippingCost: 0, serviceFee: 2100, totalAmount: 40600 });
       const row = await ctx.prisma.reservation.findUniqueOrThrow({ where: { id: response.body.id } });
       expect(row.commissionAmount).toBe(0);
       expect(row.deliveryMethod).toBe('SHIPPING');
@@ -131,7 +131,7 @@ describe('Reservas', () => {
       const created = await request(renter.accessToken, listing.id, dayFromNow(3), dayFromNow(4));
       const response = await act(owner.accessToken, created.body.id, 'reply', { decision: 'ACCEPT' });
       expect(response.status).toBe(200);
-      expect(response.body).toMatchObject({ status: 'ACCEPTED', commissionAmount: 3500, payoutAmount: 66500 });
+      expect(response.body).toMatchObject({ status: 'ACCEPTED', commissionAmount: 5600, payoutAmount: 64400 });
       expect(response.body).not.toHaveProperty('pickupAddress');
       expect(Date.parse(response.body.expiresAt) - Date.now()).toBeGreaterThan(23.9 * 3_600_000);
       expect(ctx.mails.some((m) => m.to === renter.email && m.subject.includes('aceptada'))).toBe(true);
@@ -213,7 +213,7 @@ describe('Reservas', () => {
 
       const asOwner = await list('owner').set(bearer(owner.accessToken));
       expect(asOwner.body).toHaveLength(2);
-      expect(asOwner.body[1]).toMatchObject({ commissionAmount: 3500, payoutAmount: 66500 });
+      expect(asOwner.body[1]).toMatchObject({ commissionAmount: 5600, payoutAmount: 64400 });
       expect(asOwner.body[1]).not.toHaveProperty('pickupAddress');
       expect((await list('owner').set(bearer(renter.accessToken))).body).toEqual([]);
 

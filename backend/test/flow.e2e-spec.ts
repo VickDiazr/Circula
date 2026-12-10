@@ -35,7 +35,7 @@ describe('Flujo completo', () => {
       .set(bearer(renter.accessToken))
       .send({ listingId: listing.body.id, startDate: dayFromNow(1), endDate: dayFromNow(2), deliveryMethod: 'PICKUP' });
     expect(requested.status).toBe(201);
-    expect(requested.body.amounts).toMatchObject({ days: 2, rentalAmount: 40000, policyCost: 4000, totalAmount: 44000 });
+    expect(requested.body.amounts).toMatchObject({ days: 2, rentalAmount: 40000, policyCost: 4000, serviceFee: 2400, totalAmount: 46400 });
     const id = requested.body.id;
 
     const accepted = await ctx.http().post(`/api/v1/reservations/${id}/reply`).set(bearer(owner.accessToken)).send({ decision: 'ACCEPT' });
@@ -48,7 +48,7 @@ describe('Flujo completo', () => {
       .set('Idempotency-Key', idemKey())
       .send({ simulateResult: 'APPROVE' });
     expect(paid.status).toBe(200);
-    expect(paid.body.payment).toMatchObject({ status: 'APPROVED', amount: 44000 });
+    expect(paid.body.payment).toMatchObject({ status: 'APPROVED', amount: 46400 });
     expect(paid.body.reservation).toMatchObject({ status: 'PAID', pickupAddress: 'Carrera 13 # 50-10, Bogotá' });
 
     const delivered = await ctx.http().post(`/api/v1/reservations/${id}/confirm-delivery`).set(bearer(renter.accessToken));
