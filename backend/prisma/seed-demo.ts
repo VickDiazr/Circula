@@ -37,11 +37,27 @@ const SHARED: Account[] = [
   { key: 'camilo', email: 'camilo@circula.co', name: 'Camilo', lastName: 'Rueda', role: Role.PERSON },
 ];
 
+const PEOPLE: [string, string][] = [['Valentina', 'Ríos'], ['Mateo', 'Gómez'], ['Sara', 'López'], ['Tomás', 'Herrera']];
+const BUSINESSES = ['Alquileres El Roble', 'Alquileres La Ceiba', 'Alquileres El Nogal', 'Alquileres El Cedro'];
+
 // Cuentas de cada copia
-const perCopy = (n: number): Account[] => [
-  { key: `persona${n}`, email: `persona${n}@circula.co`, name: 'Valentina', lastName: 'Ríos', role: Role.PERSON },
-  { key: `empresa${n}`, email: `empresa${n}@circula.co`, name: 'Alquileres El Roble', role: Role.BUSINESS },
-];
+const perCopy = (n: number): Account[] => {
+  const [name, lastName] = PEOPLE[(n - 1) % PEOPLE.length]!;
+  const business = BUSINESSES[(n - 1) % BUSINESSES.length]!;
+  const suffix = n > PEOPLE.length ? ` ${n}` : '';
+  return [
+    { key: `persona${n}`, email: `persona${n}@circula.co`, name, lastName: `${lastName}${suffix}`, role: Role.PERSON },
+    { key: `empresa${n}`, email: `empresa${n}@circula.co`, name: `${business}${suffix}`, role: Role.BUSINESS },
+  ];
+};
+
+const COPY_PLACES: Record<string, [string, string][]> = {
+  mezcladora: [['Teusaquillo', 'Carrera 17 # 39-10'], ['Fontibón', 'Calle 17 # 99-25'], ['Puente Aranda', 'Carrera 50 # 12-30'], ['Kennedy', 'Calle 38 Sur # 78-14']],
+  mesas: [['Teusaquillo', 'Calle 45 # 22-08'], ['Barrios Unidos', 'Calle 72 # 24-50'], ['Los Mártires', 'Carrera 22 # 24-18'], ['Santa Fe', 'Calle 19 # 4-32']],
+  proyector: [['Suba', 'Carrera 91 # 145-20'], ['Engativá', 'Calle 80 # 99-12'], ['Usaquén', 'Calle 116 # 15-40'], ['Chapinero', 'Carrera 13 # 60-24']],
+};
+const copyPlace = (name: string, n: number) => COPY_PLACES[name]![(n - 1) % COPY_PLACES[name]!.length]!;
+const copyPrice = (base: number, n: number) => Math.round((base * (1 + 0.05 * (n - 1))) / 1000) * 1000;
 
 type ListingSeed = { owner: string; title: string; description: string; price: number; category: string; zone: string; address: string; photo: string };
 
@@ -54,9 +70,9 @@ const SHARED_LISTINGS: Record<string, ListingSeed> = {
 };
 
 const copyListings = (n: number): Record<string, ListingSeed> => ({
-  mezcladora: { owner: `empresa${n}`, title: 'Mezcladora de concreto', description: 'Mezcladora eléctrica de 150 litros. Sirve para obras pequeñas y remodelaciones.', price: 150000, category: 'Herramientas', zone: 'Teusaquillo', address: 'Carrera 17 # 39-10', photo: 'mezcladora' },
-  mesas: { owner: `empresa${n}`, title: 'Mesas y sillas para 40 personas', description: 'Incluye 10 mesas y 40 sillas plegables.', price: 120000, category: 'Eventos', zone: 'Teusaquillo', address: 'Calle 45 # 22-08', photo: 'mesas-sillas' },
-  proyector: { owner: `persona${n}`, title: 'Proyector portátil', description: 'Proyector con cable HDMI y bolsa de transporte.', price: 30000, category: 'Hogar y estudio', zone: 'Suba', address: 'Carrera 91 # 145-20', photo: 'proyector' },
+  mezcladora: { owner: `empresa${n}`, title: 'Mezcladora de concreto', description: 'Mezcladora eléctrica de 150 litros. Sirve para obras pequeñas y remodelaciones.', price: copyPrice(150000, n), category: 'Herramientas', zone: copyPlace('mezcladora', n)[0], address: copyPlace('mezcladora', n)[1], photo: 'mezcladora' },
+  mesas: { owner: `empresa${n}`, title: 'Mesas y sillas para 40 personas', description: 'Incluye 10 mesas y 40 sillas plegables.', price: copyPrice(120000, n), category: 'Eventos', zone: copyPlace('mesas', n)[0], address: copyPlace('mesas', n)[1], photo: 'mesas-sillas' },
+  proyector: { owner: `persona${n}`, title: 'Proyector portátil', description: 'Proyector con cable HDMI y bolsa de transporte.', price: copyPrice(30000, n), category: 'Hogar y estudio', zone: copyPlace('proyector', n)[0], address: copyPlace('proyector', n)[1], photo: 'proyector' },
 });
 
 // Reservas de cada copia: [publicación, quien alquila, estado, desde, hasta] (días desde hoy)
@@ -87,6 +103,22 @@ const day = (offset: number) => {
   return new Date(today.getTime() + offset * 24 * HOUR);
 };
 
+function demoSince(): Date | null {
+  const raw = process.env['DEMO_DESDE']?.trim();
+  if (!raw) return null;
+  let date: Date;
+  try {
+    date = parseDateOnly(raw);
+  } catch {
+    return null;
+  }
+  if (raw > todayInColombia()) {
+    console.log('DEMO_DESDE está en el futuro; se ignora.');
+    return null;
+  }
+  return new Date(date.getTime() + 5 * HOUR);
+}
+
 async function main() {
   const onlyIfMissing = process.argv.includes('--si-falta');
   if (onlyIfMissing && process.env['DEMO_DATA'] !== 'true') return;
@@ -110,8 +142,12 @@ async function main() {
     // Se revisa lo último que se crea (reservas de la última copia): si una corrida falló a la mitad, se repite completa
     const lastCopy = { renter: { profile: { email: `persona${copies}@circula.co` } } };
     if (onlyIfMissing && (await prisma.reservation.count({ where: lastCopy })) > 0) {
-      console.log('Datos de demostración ya creados; no se tocan.');
-      return;
+      const since = demoSince();
+      const lastCopyProfile = since && (await prisma.profile.findUnique({ where: { email: `persona${copies}@circula.co` }, select: { emailVerifiedAt: true } }));
+      if (!since || (lastCopyProfile && lastCopyProfile.emailVerifiedAt && lastCopyProfile.emailVerifiedAt >= since)) {
+        console.log('Datos de demostración ya creados; no se tocan.');
+        return;
+      }
     }
 
     // 1. Borrar lo que exista de la demostración (incluye lo que hicieron las cuentas en las pruebas)

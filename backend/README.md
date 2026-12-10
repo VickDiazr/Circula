@@ -146,6 +146,8 @@ Render crea dos recursos en la región Virginia: el servicio web `circula-api` y
 
 Las fotos se guardan en Cloudflare R2 (`STORAGE_DRIVER=r2`). En un servicio que ya existe, Render no toma del Blueprint los valores de `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` y `R2_BUCKET`: hay que escribirlos a mano en Environment y elegir Save, rebuild, and deploy. Mientras falten, la versión nueva no arranca y Render sigue sirviendo la anterior.
 
+`DEMO_DESDE` (fecha `AAAA-MM-DD`) sirve para recrear los datos de demostración en Render, que no tiene consola: pon la fecha del día de la sesión de pruebas y despliega, y el arranque borra y vuelve a crear las cuentas de demostración si se crearon antes de las 00:00 de ese día (hora de Colombia). Una fecha futura se ignora, así que no borra nada. Cada usuario de prueba debe usar el par `personaN` con `empresaN` (por ejemplo `persona2@circula.co` con `empresa2@circula.co`) para ver las dos puntas del mismo alquiler.
+
 El correo usa el driver `console`, así que no se envía nada. Para obtener el código de verificación de una cuenta nueva, abre el servicio en Render, entra a Logs y busca el mensaje con el código.
 
 El front debe usar esta URL base: `https://<servicio>.onrender.com/api/v1`, donde `<servicio>` es el nombre que Render asigna al servicio (por defecto, `circula-api`).
