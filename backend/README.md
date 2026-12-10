@@ -63,7 +63,7 @@ Todas están explicadas en `.env.example`. Las obligatorias son `DATABASE_URL`, 
 | Tokens | `ACCESS_TOKEN_TTL_MINUTES`, `REFRESH_TOKEN_TTL_DAYS` | 15, 30 |
 | Código de verificación | `CODE_TTL_MINUTES`, `CODE_MAX_ATTEMPTS`, `CODE_RESEND_INTERVAL_SECONDS`, `CODE_RESEND_MAX_PER_HOUR` | 15, 5, 60, 5 |
 | Pagos y planes | `PAYMENT_GATEWAY_TIMEOUT_MS`, `SIGNED_URL_TTL_MINUTES`, `SUBSCRIPTION_PERIOD_DAYS` | 15000, 15, 30 |
-| Montos | `COMMISSION_RATE`, `SERVICE_FEE_RATE`, `POLICY_RATE`, `SHIPPING_FLAT_FEE` | 0.05, 0, 0.10, 0 |
+| Montos | `COMMISSION_RATE`, `SERVICE_FEE_RATE`, `POLICY_RATE`, `SHIPPING_FLAT_FEE` | 0.08, 0.06, 0.10, 0 |
 | Política de datos | `POLICY_VERSION` | 1.0 |
 | Drivers | `MAIL_DRIVER`, `STORAGE_DRIVER`, `PAYMENT_DRIVER` | console, local, simulated |
 | Tareas programadas | `SCHEDULER_ENABLED` | true |
