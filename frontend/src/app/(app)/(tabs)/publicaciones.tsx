@@ -88,6 +88,8 @@ export default function MisPublicaciones() {
   const sus = datos?.suscripcion;
   const porResponder = (id: number) => (datos?.recibidas ?? []).filter((s) => s.listing.id === id && s.status === 'PENDING').length;
 
+  const pendientes = accion ? porResponder(accion.publicacion.id) : 0;
+
   function nueva() {
     if (lleno) setLimiteLleno(true);
     else router.push('/publicacion/nueva');
@@ -168,9 +170,11 @@ export default function MisPublicaciones() {
         visible={!!accion}
         titulo={accion?.tipo === 'pausar' ? '¿Pausar la publicación?' : '¿Eliminar la publicación?'}
         mensaje={
-          accion?.tipo === 'pausar'
-            ? 'Las personas podrán verla, pero no solicitarla. Puedes activarla cuando quieras.'
-            : 'Desaparece de las búsquedas y no se puede recuperar.'
+          accion?.tipo !== 'pausar'
+            ? 'Desaparece de las búsquedas y no se puede recuperar.'
+            : pendientes > 0
+              ? `Tienes ${pendientes} ${pendientes === 1 ? 'solicitud por responder en esta publicación. Pausarla no la cancela: puedes responderla igual' : 'solicitudes por responder en esta publicación. Pausarla no las cancela: puedes responderlas igual'}, pero nadie más podrá solicitarla mientras esté pausada.`
+              : 'Las personas podrán verla, pero no solicitarla. Puedes activarla cuando quieras.'
         }
         textoConfirmar={accion?.tipo === 'pausar' ? 'Pausar' : 'Eliminar'}
         destructivo={accion?.tipo === 'eliminar'}
